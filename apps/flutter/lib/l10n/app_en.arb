@@ -214,6 +214,28 @@
     "placeholders": { "count": { "type": "int" } }
   },
   "imageSave": "Save image",
+  "imageViewerClose": "Close image",
+  "codeViewerOpen": "Open full screen",
+  "codeViewerWrap": "Wrap lines",
+  "codeViewerLines": "{count, plural, =1{1 line} other{{count} lines}}",
+  "@codeViewerLines": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "codeViewerSmaller": "Smaller text",
+  "codeViewerLarger": "Larger text",
+  "codeViewerResetSize": "Reset text size",
+  "sideChatTitle": "Side chat",
+  "sideChatAction": "Open a side chat",
+  "sideChatSubtitle": "Not saved · the conversation stays as it is",
+  "sideChatEmpty": "Ask a quick question about this conversation. The agent can look around but changes nothing.",
+  "sideChatInputHint": "Ask on the side…",
+  "sideChatStarting": "Starting a side chat…",
+  "sideChatFailed": "Couldn't start a side chat: {error}",
+  "@sideChatFailed": {
+    "placeholders": { "error": { "type": "String" } }
+  },
+  "sideChatPull": "Pull up for a side chat",
+  "sideChatRelease": "Release to open a side chat",
   "previewImage": "Click to preview",
   "imageLoadFailed": "Couldn't load this image",
   "imageSaved": "Saved to {path}",
@@ -880,25 +902,6 @@
       }
     }
   },
-  "stepRange": "Steps {first}–{last} of {total}",
-  "@stepRange": {
-    "placeholders": {
-      "first": {
-        "type": "int"
-      },
-      "last": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "previousSteps": "Previous steps",
-  "nextSteps": "Next steps",
-  "latestSteps": "Latest steps",
-  "jumpToStep": "Jump to step",
-  "stepNumber": "Step number",
   "noMatchingTurns": "No matching turns",
   "loadingTurn": "Opening turn {number}…",
   "@loadingTurn": {

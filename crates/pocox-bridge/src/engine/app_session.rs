@@ -43,8 +43,12 @@ mod history;
 mod history_merge;
 #[path = "app_session_items.rs"]
 mod items;
+#[path = "app_session_side.rs"]
+mod side;
 #[path = "app_session_threads.rs"]
 mod threads;
+#[path = "app_session_tool_images.rs"]
+mod tool_images;
 #[path = "app_session_turns.rs"]
 mod turns;
 
@@ -64,6 +68,7 @@ use self::history::LoadedHistory;
 pub use self::history::{ThreadHistory, TurnSummary};
 pub(super) use self::items::{encode_plan, format_content_diff};
 use self::items::{map_event, TurnStamp};
+pub use self::side::{side_chat_close, side_chat_start};
 pub(super) use self::threads::{
     external_history_changed, history_continuation, parse_prefetched_items, reset_synced_history,
 };
@@ -246,6 +251,10 @@ struct Session {
     /// cursors to continue from live here because they are server-opaque and
     /// only meaningful in sequence.
     pagination: Arc<Mutex<HashMap<String, ThreadPagination>>>,
+    /// Side chats this connection started ([`side_chat_start`]): ephemeral
+    /// threads whose items are never buffered or cached. Kept until the
+    /// connection ends, so a late event of a closed one is not cached either.
+    side_chats: side::SideChats,
 }
 
 /// How far back a paginated thread has been read, and where to continue.
@@ -427,6 +436,10 @@ mod pagination_tests;
 #[cfg(test)]
 #[path = "app_session_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "app_session_test_peer.rs"]
+mod test_peer;
 
 #[cfg(test)]
 #[path = "app_session_protocol_tests.rs"]

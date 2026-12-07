@@ -78,10 +78,17 @@ String? toolResultText(Object? value) {
 /// The expanded body for one step, picked by its type.
 class StepBody extends StatelessWidget {
   /// Lays out [item]'s title and detail.
-  const StepBody({super.key, required this.item});
+  const StepBody({super.key, required this.item, this.bounded = true});
 
   /// The step.
   final TranscriptItem item;
+
+  /// Whether each block scrolls within a bounded height. False where the page
+  /// around it scrolls instead, as in the step's details sheet: every line is
+  /// laid out and the reader scrolls once.
+  final bool bounded;
+
+  double? _cap(double height) => bounded ? height : null;
 
   @override
   Widget build(BuildContext context) {
@@ -112,7 +119,7 @@ class StepBody extends StatelessWidget {
           code: command,
           language: language,
           label: language == 'powershell' ? 'powershell' : 'shell',
-          maxHeight: 160,
+          maxHeight: _cap(160),
           margin: const EdgeInsets.only(top: 2, bottom: 6),
         ),
       if (output.isNotEmpty || split.exitCode != null)
@@ -122,7 +129,7 @@ class StepBody extends StatelessWidget {
           // Output is literal; only a whole JSON document is worth colouring.
           language: _tryJson(output) == null ? '' : 'json',
           label: l10n.stepOutput,
-          maxHeight: 280,
+          maxHeight: _cap(280),
           margin: const EdgeInsets.only(bottom: 6),
           trailing: [
             if (split.exitCode case final code?) _ExitChip(code: code),
@@ -139,7 +146,7 @@ class StepBody extends StatelessWidget {
           CodeBlock(
             code: detail,
             language: decoded == null ? '' : 'json',
-            maxHeight: 320,
+            maxHeight: _cap(320),
             margin: const EdgeInsets.only(top: 2, bottom: 6),
           ),
       ];
@@ -161,7 +168,7 @@ class StepBody extends StatelessWidget {
         code: nested == null ? text : _pretty(nested),
         language: nested == null ? '' : 'json',
         label: key,
-        maxHeight: 280,
+        maxHeight: _cap(280),
         margin: margin,
       );
     }
@@ -169,7 +176,7 @@ class StepBody extends StatelessWidget {
       code: _pretty(value),
       language: 'json',
       label: key,
-      maxHeight: 280,
+      maxHeight: _cap(280),
       margin: margin,
     );
   }
@@ -179,7 +186,7 @@ class StepBody extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(11),
       margin: const EdgeInsets.only(top: 2, bottom: 6),
-      constraints: const BoxConstraints(maxHeight: 320),
+      constraints: BoxConstraints(maxHeight: _cap(320) ?? double.infinity),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(8),
         color: scheme.surfaceContainerLow,

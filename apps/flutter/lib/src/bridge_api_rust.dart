@@ -27,6 +27,7 @@ import 'package:pocox/src/rust/api/bridge/pairing.dart' as frb;
 import 'package:pocox/src/rust/api/bridge/services.dart' as frb;
 import 'package:pocox/src/rust/api/bridge/session_access.dart' as frb;
 import 'package:pocox/src/rust/api/bridge/session_config.dart' as frb;
+import 'package:pocox/src/rust/api/bridge/side_chat.dart' as frb;
 import 'package:pocox/src/rust/api/bridge/threads.dart' as frb;
 import 'package:pocox/src/rust/api/bridge/updates.dart' as frb;
 import 'package:pocox/src/updates/update_api.dart';

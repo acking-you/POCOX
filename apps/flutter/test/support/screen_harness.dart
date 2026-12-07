@@ -254,38 +254,43 @@ Finder convTiles() => find.byWidgetPredicate(
   (w) => w.key is ValueKey<String> && '${w.key}'.contains('conv-tile-'),
 );
 
-/// Expand a turn's folded work so its tool calls and reasoning are on screen.
+/// Open a turn's folded work in its sheet, so its tool calls and reasoning
+/// are on screen: the latest fold's, or the [index]th.
 ///
-/// A finished turn presents its activity collapsed behind a "已处理 {duration}"
-/// row, so a test that asserts on a tool call has to open it first. Opens every
-/// fold present, since a test may have produced more than one turn; one that is
-/// still running is already open and is left alone.
+/// A turn presents its activity folded behind a "已处理 {duration}" row whose
+/// steps open in a sheet, so a test that asserts on a tool call opens it
+/// first.
 ///
 /// Pumps a fixed duration rather than settling: a screen with a running turn
 /// anywhere on it holds a spinner, and `pumpAndSettle` would wait for an
 /// animation that never ends.
-Future<void> openTurnWork(WidgetTester t) async {
-  for (final toggle
-      in find.byKey(const Key('turn-work-toggle')).evaluate().toList()) {
-    // The header's chevron rotates rather than swapping glyphs, so read the
-    // fold's state from its rotation: a quarter turn means open.
-    final rotation = find.descendant(
-      of: find.byWidget(toggle.widget),
-      matching: find.byType(AnimatedRotation),
-    );
-    if (rotation.evaluate().isEmpty) continue; // still running: no chevron
-    final turns = (rotation.evaluate().first.widget as AnimatedRotation).turns;
-    if (turns != 0) continue; // already open
-    await t.tap(find.byWidget(toggle.widget));
-    if (find.byType(CircularProgressIndicator).evaluate().isEmpty) {
-      await t.pumpAndSettle();
-    } else {
-      // A spinner is on screen and never settles. Pump enough frames for the
-      // fold's 160 ms expand to lay out instead.
-      for (var i = 0; i < 8; i++) {
-        await t.pump(const Duration(milliseconds: 50));
-      }
-    }
+Future<void> openTurnWork(WidgetTester t, {int? index}) async {
+  final toggles = find.byKey(const Key('turn-work-toggle'));
+  if (toggles.evaluate().isEmpty) return;
+  await t.tap(index == null ? toggles.last : toggles.at(index));
+  for (var i = 0; i < 8; i++) {
+    await t.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// The ids of the steps in an open steps sheet, top to bottom.
+List<String> stepRows(WidgetTester t) => [
+  for (final row
+      in find
+          .byWidgetPredicate(
+            (w) =>
+                w.key is ValueKey<String> &&
+                (w.key! as ValueKey<String>).value.startsWith('steps-row-'),
+          )
+          .evaluate())
+    (row.widget.key! as ValueKey<String>).value.substring('steps-row-'.length),
+];
+
+/// Close the sheet [openTurnWork] or a step opened.
+Future<void> closeSheet(WidgetTester t) async {
+  await t.tap(find.byKey(const Key('sheet-close')));
+  for (var i = 0; i < 8; i++) {
+    await t.pump(const Duration(milliseconds: 50));
   }
 }
 

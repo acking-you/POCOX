@@ -266,3 +266,186 @@ Future<void> showInfoPanel({
     );
   },
 );
+
+/// Show a tall panel whose body scrolls: on a phone a sheet that opens at
+/// [initialSize] of the screen, drags up to its full height and down to
+/// close; on a wide window a dialog [maxWidth] wide.
+///
+/// [builder] gets the controller its scroll view must use, so that a drag
+/// on the body resizes the sheet before it scrolls it; null in a dialog.
+/// [ResizableSheetBody] is that scroll view, with the header such a panel
+/// keeps in place.
+Future<T?> showResizableSheet<T>({
+  required BuildContext context,
+  required Widget Function(BuildContext context, ScrollController? controller)
+  builder,
+  double initialSize = 0.6,
+  double maxWidth = 760,
+}) {
+  final size = MediaQuery.sizeOf(context);
+  final scheme = Theme.of(context).colorScheme;
+  if (size.width < kDesktopPanelWidth) {
+    return showModalBottomSheet<T>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      // The body draws its own handle, inside what it scrolls, so a drag on
+      // it resizes the sheet.
+      showDragHandle: false,
+      barrierColor: Colors.black.withValues(
+        alpha: scheme.brightness == Brightness.light ? 0.28 : 0.4,
+      ),
+      builder: (c) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: initialSize,
+        // Dragged down to here it closes.
+        minChildSize: 0.25,
+        snap: true,
+        snapSizes: [initialSize],
+        builder: builder,
+      ),
+    );
+  }
+  return showAppDialog<T>(
+    context: context,
+    builder: (c) => Dialog(
+      clipBehavior: Clip.antiAlias,
+      backgroundColor: floatingSurface(scheme),
+      child: SizedBox(
+        width: maxWidth,
+        height: math.min(820, size.height * 0.85),
+        child: builder(c, null),
+      ),
+    ),
+  );
+}
+
+/// The scroll view of a [showResizableSheet] body: [slivers] under a header
+/// that stays at the top, with a grab handle in a sheet, a close button and
+/// [title].
+class ResizableSheetBody extends StatelessWidget {
+  /// Lays out [slivers] under a header saying [title].
+  const ResizableSheetBody({
+    super.key,
+    required this.controller,
+    required this.title,
+    required this.slivers,
+    bool? handle,
+  }) : handle = handle ?? controller != null;
+
+  /// The sheet's controller, or null in a dialog (see [showResizableSheet]).
+  final ScrollController? controller;
+
+  /// Whether to draw a grab handle: in a sheet, which is where a controller
+  /// comes from, unless a dialog brings its own controller.
+  final bool handle;
+
+  /// What the panel shows, centred in its header.
+  final Widget title;
+
+  /// The body.
+  final List<Widget> slivers;
+
+  @override
+  Widget build(BuildContext context) => CustomScrollView(
+    controller: controller,
+    slivers: [
+      SliverPersistentHeader(
+        pinned: true,
+        delegate: _SheetHeader(
+          title: title,
+          handle: handle,
+          background: floatingSurface(Theme.of(context).colorScheme),
+        ),
+      ),
+      ...slivers,
+      SliverPadding(
+        padding: EdgeInsets.only(
+          bottom: 16 + MediaQuery.viewPaddingOf(context).bottom,
+        ),
+      ),
+    ],
+  );
+}
+
+class _SheetHeader extends SliverPersistentHeaderDelegate {
+  _SheetHeader({
+    required this.title,
+    required this.handle,
+    required this.background,
+  });
+
+  final Widget title;
+  final bool handle;
+  final Color background;
+
+  double get _height => handle ? 72 : 60;
+
+  @override
+  double get minExtent => _height;
+
+  @override
+  double get maxExtent => _height;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
+    final scheme = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: background,
+      child: Column(
+        children: [
+          if (handle)
+            Container(
+              width: 36,
+              height: 4,
+              margin: const EdgeInsets.only(top: 8, bottom: 4),
+              decoration: BoxDecoration(
+                color: scheme.outline,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            )
+          else
+            const SizedBox(height: 4),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  IconButton.outlined(
+                    key: const Key('sheet-close'),
+                    tooltip: MaterialLocalizations.of(
+                      context,
+                    ).closeButtonTooltip,
+                    style: IconButton.styleFrom(
+                      side: BorderSide(color: scheme.outlineVariant),
+                    ),
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(AppIcons.close, size: 20),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: DefaultTextStyle.merge(
+                      style: Theme.of(context).textTheme.titleMedium,
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      child: Center(child: title),
+                    ),
+                  ),
+                  // Balances the close button, so the title is centred.
+                  const SizedBox(width: 56),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_SheetHeader old) =>
+      old.title != title ||
+      old.handle != handle ||
+      old.background != background;
+}

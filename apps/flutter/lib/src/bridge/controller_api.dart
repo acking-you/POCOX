@@ -14,6 +14,16 @@ abstract interface class ControllerBridgeApi {
     String? throughTurnId,
   });
 
+  /// Start a side chat of [threadId] (Codex only): a temporary, read-only
+  /// branch that inherits the conversation as reference, never asks for
+  /// approval and is not saved. Returns its own thread id, to send turns to
+  /// and follow like any thread. Throws when the host refuses.
+  Future<String> appSideChatStart(String serviceKey, String threadId);
+
+  /// End side chat [threadId]: stop its running turn and let the host unload
+  /// it. Refused for a thread that is not a side chat.
+  Future<void> appSideChatClose(String serviceKey, String threadId);
+
   /// What a conversation runs in the background now.
   Future<List<BackgroundTerminal>> appBackgroundTerminals(
     String serviceKey,

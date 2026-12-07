@@ -146,6 +146,15 @@ extension _SessionContextView on _AppSessionState {
         busy: _fork.pending,
         onTap: () => unawaited(_forkConversation()),
       ),
+    if (_threadId != null && _canSideChat)
+      _ContextAction(
+        key: const Key('session-side-chat'),
+        icon: AppIcons.forum_outlined,
+        label: l10n.sideChatTitle,
+        menuLabel: l10n.sideChatAction,
+        busy: _sidePull.open,
+        onTap: () => unawaited(_openSideChat()),
+      ),
     if (_threadId != null && _canCompact)
       _ContextAction(
         key: const Key('session-compact'),

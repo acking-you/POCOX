@@ -37,6 +37,43 @@ extension _SessionTranscript on _AppSessionState {
     return _tryRead(() => api.metaReadFile(widget.serviceKey, path));
   }
 
+  /// The scopes the whole session view reads: links to the conversation's
+  /// files, the provider's transcript features, and what rows share with the
+  /// sheets and viewers they open.
+  Widget _sessionScopes(Widget child) => SessionFileLinks(
+    api: ref.read(bridgeApiProvider),
+    serviceKey: widget.serviceKey,
+    threadId: _threadId,
+    cwd: _cwd,
+    child: SessionFeatureScope(
+      guardianReviews: _caps.guardian,
+      onReviewChange: _openChangeInReview,
+      child: TranscriptContext(
+        hostImageLoader: _rowShare.loader,
+        imageCacheScope: '${widget.serviceKey}:$_threadId',
+        changes: _rowShare.changes,
+        itemById: _rowShare.itemById,
+        workFrom: _rowShare.workFrom,
+        child: child,
+      ),
+    ),
+  );
+
+  /// The steps of the turn's work that begins with the row [firstId], as
+  /// the transcript holds them now, if it still does.
+  List<TranscriptItem>? _transcriptWork(String firstId) {
+    for (final row in _rows) {
+      if (row is TurnWork && row.items.first.id == firstId) return row.items;
+    }
+    return null;
+  }
+
+  /// The row with [id] as the transcript holds it now, if it still does.
+  TranscriptItem? _transcriptItem(String id) => switch (_itemIndex[id]) {
+    final index? when index < _items.length => _items[index],
+    _ => null,
+  };
+
   /// Run a host read, mapping every refusal — outside the roots, unreferenced,
   /// route missing on an older host, file gone — to null, plus the two byte
   /// counts that aren't worth drawing.
@@ -80,7 +117,7 @@ extension _SessionTranscript on _AppSessionState {
       );
     }
     // Group identity stays stable as streaming appends items, preserving the
-    // measured row and its expanded state.
+    // measured row.
     if (row is TurnWork) {
       final activeTurn =
           _turnId ??
@@ -91,7 +128,6 @@ extension _SessionTranscript on _AppSessionState {
       return TurnWorkCard(
         key: _rowKey(row),
         work: row,
-        turnRunning: running,
         // Output shown after it (a share, an image) means the turn has moved
         // past this segment even before its next step arrives; a plan is
         // progress, updated in place, and does not.
@@ -104,10 +140,8 @@ extension _SessionTranscript on _AppSessionState {
                 !_items
                     .skip(end + 1)
                     .any((it) => it.standsAlone && it.type != 'plan')),
+        turnRunning: running,
       );
-    }
-    if (row is ActivityGroup) {
-      return GroupedActivityCard(key: _rowKey(row), group: row);
     }
     // A merged reply renders through the same view as a single one, so the
     // two can't drift apart: it is presented as one item whose text is the
@@ -127,7 +161,7 @@ extension _SessionTranscript on _AppSessionState {
       key: _rowKey(row),
       item: item,
       errorActions: item.type == 'modelError' ? _modelErrorActions(item) : null,
-      hostImageLoader: _loadHostImage,
+      hostImageLoader: _rowShare.loader,
       imageCacheScope: '${widget.serviceKey}:$_threadId',
       onEdit: _externalWriterMode || _historySyncing || _showingCachedHistory
           ? null
@@ -270,6 +304,7 @@ extension _SessionTranscript on _AppSessionState {
   /// the end, and an overscroll past either edge asking for more history.
   bool _onTranscriptScroll(ScrollNotification event) {
     if (event.depth != 0) return false;
+    _trackSidePull(event);
     if ((event is UserScrollNotification &&
             event.direction != ScrollDirection.idle) ||
         (event is ScrollUpdateNotification && event.dragDetails != null) ||
@@ -392,7 +427,18 @@ extension _SessionTranscript on _AppSessionState {
           // follows again on its own.
           behavior: HitTestBehavior.translucent,
           onPointerDown: (_) => _scroll.stickToEnd = false,
+          // Letting go of a pull past the end opens a side chat.
+          onPointerUp: (_) => _releaseSidePull(),
+          onPointerCancel: (_) => _releaseSidePull(cancelled: true),
           child: SelectionArea(child: _transcriptList(l10n)),
+        ),
+        _aboveComposer(
+          (overlay) => Positioned(
+            left: 0,
+            right: 0,
+            bottom: overlay,
+            child: _sidePullHint(l10n),
+          ),
         ),
         // Turn navigation. On a window wide enough to leave a gutter this is
         // the tick rail beside the conversation — hover a turn to preview

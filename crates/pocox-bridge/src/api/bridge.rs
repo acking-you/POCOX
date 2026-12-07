@@ -35,6 +35,7 @@ pub mod pairing;
 pub mod services;
 pub mod session_access;
 pub mod session_config;
+pub mod side_chat;
 pub mod text_render;
 pub mod threads;
 pub mod updates;
@@ -127,6 +128,7 @@ pub use self::session_config::{
     app_session_settings, app_set_session_config, app_set_session_mode, SessionConfigOptionDto,
     SessionConfigValueDto, SessionModeDto, SessionSettingsDto,
 };
+pub use self::side_chat::{app_side_chat_close, app_side_chat_start};
 pub use self::threads::{
     app_background_terminals, app_compact, app_git_diff, app_history_cached, app_history_focus,
     app_history_prefetch, app_history_sync_prepare, app_model_list, app_rate_limits,

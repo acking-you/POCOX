@@ -205,6 +205,8 @@ class _FilePreviewState extends State<FilePreview> {
     if (kind == PreviewKind.unsupported || text == null) {
       return Text(l10n.fileLinkUnsupported);
     }
+    // JSON shows pretty-printed, here and opened full screen.
+    final shown = kind == PreviewKind.json ? _prettyJson(text) ?? text : text;
     final renderable = kind != PreviewKind.source;
     final showSource = _source || !renderable;
     final body = AnimatedSwitcher(
@@ -224,7 +226,7 @@ class _FilePreviewState extends State<FilePreview> {
                 text: text,
                 language: languageHintForPath(widget.name),
               )
-            : _rendered(context, kind, text, rows),
+            : _rendered(context, kind, shown, rows),
       ),
     );
     return Column(
@@ -255,7 +257,19 @@ class _FilePreviewState extends State<FilePreview> {
                   onSelectionChanged: (s) => setState(() => _source = s.first),
                 ),
               ),
-            CopyTextButton(text: text),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                ExpandCodeButton(
+                  code: showSource ? text : shown,
+                  language: kind == PreviewKind.json
+                      ? 'json'
+                      : languageHintForPath(widget.name),
+                  title: widget.name,
+                ),
+                CopyTextButton(text: text),
+              ],
+            ),
           ],
         ),
         if (widget.textTruncated)
@@ -288,7 +302,7 @@ class _FilePreviewState extends State<FilePreview> {
       ),
       PreviewKind.json => _SourceView(
         key: const Key('file-preview-json'),
-        text: _prettyJson(text) ?? text,
+        text: text,
         language: 'json',
       ),
       PreviewKind.table => _DelimitedTable(

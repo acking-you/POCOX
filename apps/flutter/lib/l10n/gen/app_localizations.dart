@@ -1196,6 +1196,102 @@ abstract class AppLocalizations {
   /// **'Save image'**
   String get imageSave;
 
+  /// No description provided for @imageViewerClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close image'**
+  String get imageViewerClose;
+
+  /// No description provided for @codeViewerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open full screen'**
+  String get codeViewerOpen;
+
+  /// No description provided for @codeViewerWrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrap lines'**
+  String get codeViewerWrap;
+
+  /// No description provided for @codeViewerLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 line} other{{count} lines}}'**
+  String codeViewerLines(int count);
+
+  /// No description provided for @codeViewerSmaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller text'**
+  String get codeViewerSmaller;
+
+  /// No description provided for @codeViewerLarger.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger text'**
+  String get codeViewerLarger;
+
+  /// No description provided for @codeViewerResetSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset text size'**
+  String get codeViewerResetSize;
+
+  /// No description provided for @sideChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Side chat'**
+  String get sideChatTitle;
+
+  /// No description provided for @sideChatAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a side chat'**
+  String get sideChatAction;
+
+  /// No description provided for @sideChatSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved · the conversation stays as it is'**
+  String get sideChatSubtitle;
+
+  /// No description provided for @sideChatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a quick question about this conversation. The agent can look around but changes nothing.'**
+  String get sideChatEmpty;
+
+  /// No description provided for @sideChatInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask on the side…'**
+  String get sideChatInputHint;
+
+  /// No description provided for @sideChatStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting a side chat…'**
+  String get sideChatStarting;
+
+  /// No description provided for @sideChatFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start a side chat: {error}'**
+  String sideChatFailed(String error);
+
+  /// No description provided for @sideChatPull.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull up for a side chat'**
+  String get sideChatPull;
+
+  /// No description provided for @sideChatRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Release to open a side chat'**
+  String get sideChatRelease;
+
   /// No description provided for @previewImage.
   ///
   /// In en, this message translates to:
@@ -4099,42 +4195,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Turn {current} of {total}'**
   String turnPosition(int current, int total);
-
-  /// No description provided for @stepRange.
-  ///
-  /// In en, this message translates to:
-  /// **'Steps {first}–{last} of {total}'**
-  String stepRange(int first, int last, int total);
-
-  /// No description provided for @previousSteps.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous steps'**
-  String get previousSteps;
-
-  /// No description provided for @nextSteps.
-  ///
-  /// In en, this message translates to:
-  /// **'Next steps'**
-  String get nextSteps;
-
-  /// No description provided for @latestSteps.
-  ///
-  /// In en, this message translates to:
-  /// **'Latest steps'**
-  String get latestSteps;
-
-  /// No description provided for @jumpToStep.
-  ///
-  /// In en, this message translates to:
-  /// **'Jump to step'**
-  String get jumpToStep;
-
-  /// No description provided for @stepNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Step number'**
-  String get stepNumber;
 
   /// No description provided for @noMatchingTurns.
   ///

@@ -612,6 +612,63 @@ class AppLocalizationsZh extends AppLocalizations {
   String get imageSave => '保存图片';
 
   @override
+  String get imageViewerClose => '关闭图片';
+
+  @override
+  String get codeViewerOpen => '全屏查看';
+
+  @override
+  String get codeViewerWrap => '自动换行';
+
+  @override
+  String codeViewerLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 行',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get codeViewerSmaller => '缩小文字';
+
+  @override
+  String get codeViewerLarger => '放大文字';
+
+  @override
+  String get codeViewerResetSize => '重置文字大小';
+
+  @override
+  String get sideChatTitle => '旁支对话';
+
+  @override
+  String get sideChatAction => '开启旁支对话';
+
+  @override
+  String get sideChatSubtitle => '不会保存 · 对话保持原样';
+
+  @override
+  String get sideChatEmpty => '就这段对话快速问个问题。智能体可以查看，但不会做任何修改。';
+
+  @override
+  String get sideChatInputHint => '旁支提问…';
+
+  @override
+  String get sideChatStarting => '正在开启旁支对话…';
+
+  @override
+  String sideChatFailed(String error) {
+    return '无法开启旁支对话：$error';
+  }
+
+  @override
+  String get sideChatPull => '上拉开启旁支对话';
+
+  @override
+  String get sideChatRelease => '松手即可开启旁支对话';
+
+  @override
   String get previewImage => '点击预览';
 
   @override
@@ -2196,26 +2253,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String turnPosition(int current, int total) {
     return '第 $current / $total 轮';
   }
-
-  @override
-  String stepRange(int first, int last, int total) {
-    return '步骤 $first–$last / $total';
-  }
-
-  @override
-  String get previousSteps => '上一段步骤';
-
-  @override
-  String get nextSteps => '下一段步骤';
-
-  @override
-  String get latestSteps => '最新步骤';
-
-  @override
-  String get jumpToStep => '跳到步骤';
-
-  @override
-  String get stepNumber => '步骤编号';
 
   @override
   String get noMatchingTurns => '没有匹配的轮次';

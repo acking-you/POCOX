@@ -125,7 +125,8 @@ frame, with about 1,000 actual drawn frames per 8.3-second window. The earlier
   scheduler runs two batches of up to 16, deduplicates requests, bounds pending
   work to 512 entries / 2 MiB, and releases queued work when its last reader
   leaves. Flutter discards stale completions. The token LRU weighs source and token bytes within 2 MiB. Code blocks,
-  both diff surfaces and file previews share it. Unicode/source is preserved.
+  both diff surfaces, file previews and the code viewer share it; the viewer
+  colours each line it lays out from one parse of the whole source. Unicode/source is preserved.
 - `engine/galaxy/scratch.rs` retains thread-local working vectors and circle
   samples without a global lock. Retained heap capacity above 1 MiB is dropped
   after a frame. This is a retention threshold, not a peak-allocation cap.

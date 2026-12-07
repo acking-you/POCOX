@@ -643,9 +643,6 @@ void main() {
     work(api, 'turn-2', 'second', 'cargo test');
     await frames(t);
     await openTurnWork(t);
-    final group = t.widget<GroupedActivityCard>(
-      find.byType(GroupedActivityCard),
-    );
-    expect(group.group.items.map((item) => item.id), ['first', 'second']);
+    expect(stepRows(t), ['first', 'second']);
   });
 }

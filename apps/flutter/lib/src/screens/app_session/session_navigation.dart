@@ -94,7 +94,6 @@ extension _SessionNavigation on _AppSessionState {
   Iterable<TranscriptItem> _rowItems(Object row) => switch (row) {
     TranscriptItem() => [row],
     TurnWork() => row.items,
-    ActivityGroup() => row.items,
     AgentTurn() => row.items,
     _ => const [],
   };
@@ -254,7 +253,6 @@ extension _SessionNavigation on _AppSessionState {
 
   Key _rowKey(Object row) => ValueKey(switch (row) {
     TurnWork() => 'w:${row.items.first.id}',
-    ActivityGroup() => 'g:${row.items.first.id}',
     AgentTurn() => 't:${row.items.first.id}',
     TranscriptItem() => row.id,
     HistoryGap() => 'gap:${row.turnId}:${row.continuation}',

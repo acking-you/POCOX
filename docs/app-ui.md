@@ -366,9 +366,17 @@ for Flutter diagnostics. Native console lifetime tests live in
 - Steering can split one turn into several work groups: show the total
   duration once and animate only the current active group. Missing duration
   is not evidence of a running turn.
-- Long work lists use a bounded lazy viewport with explicit step ranges; never
-  animate the height of hundreds of steps. Appends preserve the reader's
-  selected range; a manually expanded group stays open when it finishes.
+- A turn's work is one row in the conversation (`TurnWorkCard`,
+  `screens/app_session/activity/work_steps.dart`) and never expands there: a
+  tap opens its steps in a resizable sheet (`showTurnSteps`,
+  `activity/steps_sheet.dart`), a timeline of every step in order, each
+  opening in place to its input and output. Plans, edits, notices and the
+  agent's prose keep their own rows in it. The list is lazy, so a thousand
+  steps build only what is on screen. A running turn's sheet opens on its
+  newest step and takes in new steps through `TranscriptContext.workFrom`,
+  following them only while the reader is at its end. While a turn runs, its
+  fold names the step it is on (`turn-work-latest`); a compaction shows as
+  its notice.
 - Initial history shows a delayed static loading label: no mock shimmer, no
   overlapping outgoing/incoming transcripts. Supplementary loads keep content
   visible, with feedback only at the requested gap, top boundary or selected
@@ -418,6 +426,85 @@ for Flutter diagnostics. Native console lifetime tests live in
 - A user attachment whose temp file is gone is served from the rollout's inline
   copy (`crates/pocox-codex/src/rollout/inline_image.rs`). Host images are
   cached per host and thread, 64 MiB (`widgets/message_images.dart`).
+- A step shows the pictures it involved as thumbnails (`stepImages` in
+  `screens/app_session/transcript_context.dart`): images a tool returned as
+  typed content (an ACP read, an MCP screenshot, a dynamic tool's image) and
+  the file a Codex `imageView` looked at, read the way a message's host image
+  is. A turn's fold shows its steps' pictures under its header, and its
+  sheet shows each on its own step. A path merely named
+  in a command or a result is never read. The bridge lifts a Codex tool's
+  images out of its result (`engine/app_session_tool_images.rs`, at most 8 of
+  8 MiB each) and leaves a `[image, N bytes]` marker in the readable detail.
+- A step outside a turn's fold (a side chat, a local session's transcript) is
+  a card whose tap opens its full input and output in a sheet
+  (`showStepDetails`, `screens/app_session/activity/step_details.dart`).
+  Blocks are laid out whole (`StepBody(bounded: false)`) and the sheet
+  scrolls once. Both sheets follow the conversation through
+  `TranscriptContext.changes`, which the screen's `_updateState` ticks, keep
+  what they showed when a history reload drops the row, and carry the
+  conversation's scopes in (`CarriedScopes`); opening an edit's review closes
+  the sheet first.
+- Both are `showResizableSheet` (`widgets/adaptive_sheet.dart`). Below 720 px
+  it is a `DraggableScrollableSheet` in a modal sheet: it opens at 60% of the
+  height, a drag anywhere on it grows it to full height, and dragged down to
+  a quarter of the height it closes. A grab handle, a round close button and
+  the centred title stay pinned at its top (`ResizableSheetBody`). Wider, it
+  is a dialog with the same header and no handle.
+- The image viewer (`widgets/image_viewer.dart`) grows out of the tapped
+  thumbnail (a `Hero` tagged per strip and image, its frame already shaped to
+  the picture from the thumbnail's decode) over a black backdrop. Its controls
+  float over the picture as frosted round buttons and a page count pill
+  (`image_viewer_chrome.dart`), under a soft shade, never a solid bar.
+- The viewer owns its gestures (one `GestureDetector` over a pager it turns
+  itself), so they hand over to each other; their geometry is
+  `image_viewer_motion.dart`:
+  - A pinch zooms about the fingers. Past fit and 6× it gives like iOS's
+    rubber band and springs back on release.
+  - A zoomed picture pans with momentum (iOS's scroll friction) and stays
+    within its own edges, never its letterbox. Pulled past a side edge, it
+    hands over to the next picture.
+  - At fit, a drag's way is told from where the finger touched down:
+    sideways turns the page, anything else lifts the picture. A lifted
+    picture follows the finger in any direction, shrinks to 75% and lets
+    the transcript show through. Let go past 110 px or faster than
+    700 px/s away from its place, it closes, flying back to its thumbnail;
+    otherwise it springs back. A second finger turns a lift into a pinch.
+  - The recognizer ends a gesture whenever a finger comes or goes, and only
+    once when two lift one by one, so every end settles.
+  - A double-tap zooms 2.5× about the tap, kept within the edges, or back
+    to fit. On touch a tap shows or hides the controls.
+  - On desktop a click closes, the wheel zooms about the pointer, and the
+    zoom bar, page arrows and keys (arrows, Escape, `+`, `-`, `0`) stand in.
+- Every `CodeBlock` (`widgets/code_block.dart`: a reply's fence, a step's
+  command, output and fields) and the file preview has an expand button
+  beside copy that opens the code viewer (`widgets/code_viewer.dart`):
+  - It is a page on the code's own surface (`codeSurface`) under the app's
+    title bar. The bar has close, the block's label or file name over its
+    grammar and line count, a wrap toggle and copy, and on desktop
+    −/percentage/+ for the text size.
+  - Lines are laid out one at a time in a `ListView` (a fixed extent when
+    unwrapped). Each is coloured from one parse of the whole source
+    (`HighlightRuns` and `highlightRange` in `code_highlight.dart`). Their
+    numbers sit in a gutter that stays put while the code scrolls sideways
+    and is left out of a selection. A single line has none.
+  - A pinch, a trackpad pinch, Ctrl or ⌘ with the wheel, and the keys size
+    the text about the fingers or pointer. The range is 8–32 px; the system
+    text scale picks 100%. Past a limit it gives like a rubber band and
+    springs back. The pinch is read from raw pointers, so it takes over from
+    a scroll that already won. Scrolling waits until every finger lifts, and
+    nothing flings after. On touch a readout pill says the size and resets
+    it when tapped.
+  - On touch, a pull down past the top lifts the page into a card over the
+    conversation. Let go past 120 px or faster than 800 px/s, it closes;
+    otherwise it springs back. The vertical scroll position hands the pull to
+    the page (`code_viewer_scroll.dart`), so scrolled code first scrolls back
+    to its top.
+  - Keys: Escape closes; arrows, Page Up/Down, Space, Home and End scroll;
+    `+`, `-` and `0` (alone or with Ctrl or ⌘) size the text; Alt+Z wraps.
+- Pulling up past the end on a touch screen, in a drag that began there,
+  fills a ring in the space it opens; letting go once it is full opens a side
+  chat ([side chats](session-fork.md#side-chats)). So does the conversation
+  menu.
 - The read-only foot (takeover, read-only, Guardian, host access) is the
   composer's glass card over the same fade.
 

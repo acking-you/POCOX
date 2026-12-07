@@ -26,6 +26,7 @@ import 'api/bridge/pairing.dart';
 import 'api/bridge/services.dart';
 import 'api/bridge/session_access.dart';
 import 'api/bridge/session_config.dart';
+import 'api/bridge/side_chat.dart';
 import 'api/bridge/text_render.dart';
 import 'api/bridge/threads.dart';
 import 'api/bridge/updates.dart';

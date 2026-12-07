@@ -684,3 +684,30 @@ fn items_inherit_their_turns_id_and_timing() {
     assert_eq!(stamp.completed_at, None);
     assert_eq!(stamp.duration_ms, None);
 }
+
+#[test]
+fn tool_call_images_travel_as_images_not_text() {
+    let mcp = json!({
+        "type": "mcpToolCall",
+        "id": "m1",
+        "server": "browser",
+        "tool": "screenshot",
+        "arguments": {"url": "http://localhost:3000"},
+        "result": {"content": [
+            {"type": "text", "text": "captured"},
+            {"type": "image", "data": "SCREENSHOT-BASE64", "mimeType": "image/png"},
+        ]},
+    });
+    let (_, title, detail) = summarize_item(&mcp);
+    assert_eq!(title, "browser.screenshot");
+    assert!(detail.contains("captured"));
+    assert!(!detail.contains("SCREENSHOT-BASE64"), "the step text names the image");
+    assert_eq!(item_images(&mcp), ["data:image/png;base64,SCREENSHOT-BASE64"]);
+    let event = map_event(Inbound {
+        method: "item/completed".into(),
+        params: Some(json!({"threadId": "t1", "turnId": "turn1", "item": mcp})),
+        request_id: None,
+    });
+    assert_eq!(event.images, ["data:image/png;base64,SCREENSHOT-BASE64"]);
+    assert!(!event.raw.contains("SCREENSHOT-BASE64"), "nor does the raw copy carry it");
+}

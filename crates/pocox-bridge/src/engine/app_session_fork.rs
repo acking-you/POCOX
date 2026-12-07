@@ -154,98 +154,13 @@ fn newest_turn(client: &Arc<AppClient>, thread_id: &str) -> Option<(String, Stri
 
 #[cfg(test)]
 mod tests {
-    use futures::{SinkExt, StreamExt};
     use serde_json::Value;
-    use tokio::net::{TcpListener, TcpStream};
-    use tokio::sync::broadcast;
-    use tokio_tungstenite::tungstenite::protocol::WebSocketConfig;
-    use tokio_tungstenite::tungstenite::Message;
-    use tokio_tungstenite::{accept_async_with_config, WebSocketStream};
 
-    use super::super::{sessions, Session};
+    use super::super::test_peer::{scripted, session};
     use super::*;
 
     const SOURCE: &str = "source-thread";
     const FORK: &str = "fork-thread";
-
-    /// A scripted peer: each reply is a `result` or, when it has `code`, an
-    /// error. `None` closes the connection instead of answering.
-    struct Peer(tokio::task::JoinHandle<Vec<Value>>);
-
-    impl Peer {
-        fn requests(self) -> Vec<Value> {
-            runtime::runtime().block_on(self.0).expect("peer task")
-        }
-    }
-
-    fn scripted(replies: Vec<Option<Value>>) -> (Arc<AppClient>, Peer) {
-        runtime::init(std::env::temp_dir()).expect("runtime");
-        runtime::runtime().block_on(async {
-            let listener = TcpListener::bind("127.0.0.1:0").await.expect("bind");
-            let url = format!("ws://{}", listener.local_addr().expect("address"));
-            let peer = tokio::spawn(async move {
-                let (stream, _) = listener.accept().await.expect("accept");
-                let mut socket = accept_async_with_config(stream, Some(WebSocketConfig::default()))
-                    .await
-                    .expect("handshake");
-                answer_all(&mut socket, replies).await
-            });
-            let (client, _) = AppClient::connect(&url).await.expect("connect");
-            (Arc::new(client), Peer(peer))
-        })
-    }
-
-    async fn answer_all(
-        socket: &mut WebSocketStream<TcpStream>,
-        replies: Vec<Option<Value>>,
-    ) -> Vec<Value> {
-        let mut seen = Vec::new();
-        for reply in replies {
-            let frame = socket
-                .next()
-                .await
-                .expect("frame")
-                .expect("frame")
-                .into_text()
-                .expect("text");
-            let request: Value = serde_json::from_str(&frame).expect("json");
-            let id = request["id"].clone();
-            seen.push(request);
-            let Some(reply) = reply else {
-                return seen;
-            };
-            let frame = if reply.get("code").is_some() {
-                json!({"id": id, "error": reply})
-            } else {
-                json!({"id": id, "result": reply})
-            };
-            socket
-                .send(Message::text(frame.to_string()))
-                .await
-                .expect("send");
-        }
-        seen
-    }
-
-    fn session(client: Arc<AppClient>) -> String {
-        static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
-        let key = format!("fork-test-{}", NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed));
-        sessions()
-            .lock()
-            .expect("sessions")
-            .insert(key.clone(), Session {
-                owner: None,
-                client,
-                events: broadcast::channel(1).0,
-                forwarder: runtime::runtime().spawn(std::future::pending()),
-                active_turns: Default::default(),
-                runtime_config: Default::default(),
-                pending_approvals: Default::default(),
-                transcript: Default::default(),
-                pagination: Default::default(),
-            });
-        key
-    }
 
     fn metadata(thread_source: Option<&str>) -> Option<Value> {
         Some(json!({"thread": {"id": SOURCE, "threadSource": thread_source, "preview": "first"}}))

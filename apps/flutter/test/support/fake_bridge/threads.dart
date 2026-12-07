@@ -299,6 +299,31 @@ mixin _FakeThreads on _FakeBridgeState {
     String paramsJson,
   ) async => '{}';
 
+  /// Every [appSideChatStart] call: service and source thread.
+  final List<(String, String)> sideChatStarts = [];
+
+  /// Every [appSideChatClose] call: service and side chat thread.
+  final List<(String, String)> sideChatCloses = [];
+
+  /// Thrown by the next [appSideChatStart]: a refusal.
+  Object? sideChatError;
+
+  @override
+  Future<String> appSideChatStart(String serviceKey, String threadId) async {
+    sideChatStarts.add((serviceKey, threadId));
+    final error = sideChatError;
+    if (error != null) {
+      sideChatError = null;
+      throw error;
+    }
+    return 'side-${_threadSeq++}';
+  }
+
+  @override
+  Future<void> appSideChatClose(String serviceKey, String threadId) async {
+    sideChatCloses.add((serviceKey, threadId));
+  }
+
   @override
   Future<ThreadForkResult> appThreadFork(
     String serviceKey,

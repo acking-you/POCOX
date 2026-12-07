@@ -308,6 +308,7 @@ class MessageImagesView extends StatefulWidget {
     this.hostImageLoader,
     this.cacheScope,
     this.previewSide = 180,
+    this.tileSide = 96,
   });
 
   /// The message's resolved attachments, in send order.
@@ -321,6 +322,9 @@ class MessageImagesView extends StatefulWidget {
 
   /// Preferred side of a single-image preview, bounded by available width.
   final double previewSide;
+
+  /// Side of each square when there are several images.
+  final double tileSide;
 
   @override
   State<MessageImagesView> createState() => _MessageImagesViewState();
@@ -411,7 +415,10 @@ class _MessageImagesViewState extends State<MessageImagesView> {
         if (_bytesFor(i) != null) _bytesFor(i)!,
     ];
     // A single image gets a larger preview; several tile as uniform squares.
-    final side = images.length == 1 ? widget.previewSide : 96.0;
+    final side = images.length == 1 ? widget.previewSide : widget.tileSide;
+    // One tag per picture of THIS strip, so the same image shown twice on a
+    // screen still flies from the thumbnail that was tapped.
+    final heroTags = [for (var i = 0; i < renderable.length; i++) (this, i)];
     return LayoutBuilder(
       builder: (context, constraints) {
         var bytesIndex = 0;
@@ -424,6 +431,7 @@ class _MessageImagesViewState extends State<MessageImagesView> {
               if (_bytesFor(image) != null)
                 _ImageThumb(
                   images: renderable,
+                  heroTags: heroTags,
                   index: bytesIndex++,
                   side: boundedSide,
                 )
@@ -670,11 +678,13 @@ class FileRefChips extends StatelessWidget {
 class _ImageThumb extends StatefulWidget {
   const _ImageThumb({
     required this.images,
+    required this.heroTags,
     required this.index,
     required this.side,
   });
 
   final List<Uint8List> images;
+  final List<Object> heroTags;
   final int index;
   final double side;
 
@@ -685,10 +695,43 @@ class _ImageThumb extends StatefulWidget {
 class _ImageThumbState extends State<_ImageThumb> {
   bool _hovering = false;
 
+  /// Learns the picture's shape from the thumbnail's own decode, so the viewer
+  /// opens with the frame already the right shape.
+  final ImageAspectProbe _probe = ImageAspectProbe();
+
+  Uint8List get _bytes => widget.images[widget.index];
+
+  /// The thumbnail's decode. Near tile resolution — full-res frames for every
+  /// thumb would hold megabytes of pixels per message. 2× the box so a
+  /// landscape image's SHORT edge still reaches the square cover box
+  /// (cacheWidth alone would decode it too short and blurry).
+  ImageProvider _provider(BuildContext context) => ResizeImage.resizeIfNeeded(
+    (widget.side * MediaQuery.devicePixelRatioOf(context) * 2).round(),
+    null,
+    MemoryImage(_bytes),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _probe.watch(context, _provider(context), _bytes);
+  }
+
+  @override
+  void didUpdateWidget(_ImageThumb old) {
+    super.didUpdateWidget(old);
+    _probe.watch(context, _provider(context), _bytes);
+  }
+
+  @override
+  void dispose() {
+    _probe.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final scale = MediaQuery.of(context).devicePixelRatio;
-    final bytes = widget.images[widget.index];
+    final bytes = _bytes;
     return MouseRegion(
       onEnter: (_) => setState(() => _hovering = true),
       onExit: (_) => setState(() => _hovering = false),
@@ -703,23 +746,27 @@ class _ImageThumbState extends State<_ImageThumb> {
           children: [
             AttachmentTile(
               side: widget.side,
-              onTap: () =>
-                  ImageViewerPage.show(context, widget.images, widget.index),
-              child: Image.memory(
-                bytes,
-                key: Key('msg-image-${widget.index}'),
-                width: widget.side,
-                height: widget.side,
-                fit: BoxFit.cover,
-                // Decode near thumbnail resolution — full-res frames for every
-                // thumb would hold megabytes of pixels per message. 2× the box so
-                // a landscape image's SHORT edge still reaches the square cover
-                // box (cacheWidth alone would decode it too short and blurry).
-                cacheWidth: (widget.side * scale * 2).round(),
-                gaplessPlayback: true,
-                errorBuilder: (context, _, _) => Icon(
-                  AppIcons.broken_image_outlined,
-                  color: Theme.of(context).colorScheme.outline,
+              onTap: () => ImageViewerPage.show(
+                context,
+                widget.images,
+                widget.index,
+                heroTags: widget.heroTags,
+              ),
+              child: Hero(
+                tag: widget.heroTags[widget.index],
+                flightShuttleBuilder: (_, animation, _, _, _) =>
+                    heroShuttle(bytes, animation),
+                child: Image(
+                  image: _provider(context),
+                  key: Key('msg-image-${widget.index}'),
+                  width: widget.side,
+                  height: widget.side,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                  errorBuilder: (context, _, _) => Icon(
+                    AppIcons.broken_image_outlined,
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
                 ),
               ),
             ),

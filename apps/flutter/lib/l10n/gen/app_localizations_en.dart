@@ -644,6 +644,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imageSave => 'Save image';
 
   @override
+  String get imageViewerClose => 'Close image';
+
+  @override
+  String get codeViewerOpen => 'Open full screen';
+
+  @override
+  String get codeViewerWrap => 'Wrap lines';
+
+  @override
+  String codeViewerLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get codeViewerSmaller => 'Smaller text';
+
+  @override
+  String get codeViewerLarger => 'Larger text';
+
+  @override
+  String get codeViewerResetSize => 'Reset text size';
+
+  @override
+  String get sideChatTitle => 'Side chat';
+
+  @override
+  String get sideChatAction => 'Open a side chat';
+
+  @override
+  String get sideChatSubtitle => 'Not saved · the conversation stays as it is';
+
+  @override
+  String get sideChatEmpty =>
+      'Ask a quick question about this conversation. The agent can look around but changes nothing.';
+
+  @override
+  String get sideChatInputHint => 'Ask on the side…';
+
+  @override
+  String get sideChatStarting => 'Starting a side chat…';
+
+  @override
+  String sideChatFailed(String error) {
+    return 'Couldn\'t start a side chat: $error';
+  }
+
+  @override
+  String get sideChatPull => 'Pull up for a side chat';
+
+  @override
+  String get sideChatRelease => 'Release to open a side chat';
+
+  @override
   String get previewImage => 'Click to preview';
 
   @override
@@ -2299,26 +2358,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String turnPosition(int current, int total) {
     return 'Turn $current of $total';
   }
-
-  @override
-  String stepRange(int first, int last, int total) {
-    return 'Steps $first–$last of $total';
-  }
-
-  @override
-  String get previousSteps => 'Previous steps';
-
-  @override
-  String get nextSteps => 'Next steps';
-
-  @override
-  String get latestSteps => 'Latest steps';
-
-  @override
-  String get jumpToStep => 'Jump to step';
-
-  @override
-  String get stepNumber => 'Step number';
 
   @override
   String get noMatchingTurns => 'No matching turns';

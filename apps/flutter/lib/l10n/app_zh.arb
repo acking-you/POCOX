@@ -205,6 +205,22 @@
   "attachmentRevoked": "未添加：读取文件期间会话已变化，请重新添加。",
   "imageTooMany": "每条消息最多附加 {count} 张图片",
   "imageSave": "保存图片",
+  "imageViewerClose": "关闭图片",
+  "codeViewerOpen": "全屏查看",
+  "codeViewerWrap": "自动换行",
+  "codeViewerLines": "{count, plural, other{{count} 行}}",
+  "codeViewerSmaller": "缩小文字",
+  "codeViewerLarger": "放大文字",
+  "codeViewerResetSize": "重置文字大小",
+  "sideChatTitle": "旁支对话",
+  "sideChatAction": "开启旁支对话",
+  "sideChatSubtitle": "不会保存 · 对话保持原样",
+  "sideChatEmpty": "就这段对话快速问个问题。智能体可以查看，但不会做任何修改。",
+  "sideChatInputHint": "旁支提问…",
+  "sideChatStarting": "正在开启旁支对话…",
+  "sideChatFailed": "无法开启旁支对话：{error}",
+  "sideChatPull": "上拉开启旁支对话",
+  "sideChatRelease": "松手即可开启旁支对话",
   "previewImage": "点击预览",
   "imageLoadFailed": "无法加载此图片",
   "imageSaved": "已保存到 {path}",
@@ -776,25 +792,6 @@
       }
     }
   },
-  "stepRange": "步骤 {first}–{last} / {total}",
-  "@stepRange": {
-    "placeholders": {
-      "first": {
-        "type": "int"
-      },
-      "last": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "previousSteps": "上一段步骤",
-  "nextSteps": "下一段步骤",
-  "latestSteps": "最新步骤",
-  "jumpToStep": "跳到步骤",
-  "stepNumber": "步骤编号",
   "noMatchingTurns": "没有匹配的轮次",
   "loadingTurn": "正在定位第 {number} 轮…",
   "@loadingTurn": {

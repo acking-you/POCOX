@@ -175,6 +175,54 @@ ids, in the session's project, and titles the copy `<title> (fork #n)`.
 - It records no source (`parentID` stays empty, correctly: a fork is no subagent), so
   the mark and the **Fork** tag stay with forks this view created.
 
+## Side chats
+
+A side chat asks a quick question about a Codex conversation without touching
+it, as Codex's own `/side` does (`codex-rs/tui/src/app/side.rs`). It opens as a
+sheet over the conversation on a phone and a dialog on a wide window
+(`screens/app_session/side_chat_sheet.dart`), from two places:
+
+- Pulling up past the end of the conversation on a touch screen until the
+  ring fills, and letting go (`screens/app_session/session_side_chat.dart`,
+  `screens/app_session/side_pull.dart`). The pull opens a space under the last
+  row, and an indicator centred in it fills a ring as it grows. At 80 px the
+  ring becomes a filled disc and the label says "release", with a selection
+  tick. Letting go then opens the chat with a firmer tap; letting go any
+  earlier opens nothing, and the space closes again.
+  - Only a drag of the reader's that began at the end pulls. A swipe that
+    reaches the end on the way, or a fling that lands there, is still reading.
+  - iOS lists already bounce past their end. On a platform whose lists clamp
+    (Android), `SidePullPhysics` lets the end stretch like a rubber band with
+    iOS's friction, but only during such a pull; the platform's own physics
+    then bring it back.
+  - A pull at a history gap still reads the gap instead.
+- **Open a side chat** in the conversation menu or context sheet.
+
+It is offered where a fork of the latest state is (`_canFork`), for a Codex
+conversation that has started; Claude, Grok and OpenCode have no ephemeral
+fork to use.
+
+The bridge (`engine/app_session_side.rs`) mirrors the TUI: `thread/fork` with
+`ephemeral: true` and `excludeTurns: true` (a paginated source requires it),
+developer instructions that are the configured ones followed by Codex's side
+conversation instructions, then Codex's boundary prompt injected with
+`thread/inject_items`, so inherited history is reference and never a task to
+continue. An ephemeral thread has no rollout and is never listed. A fork that
+cannot take its boundary is unsubscribed at once.
+
+One deliberate difference: the side chat runs with a `read-only` sandbox and
+the `never` approval policy, set at the fork and again with every turn. The
+TUI inherits the parent's permissions and shows approvals in its own pane; the
+sheet has nowhere to answer one, so a request there would hang the turn.
+
+Nothing of a side chat is kept. The bridge's forwarder passes its events on but
+never buffers them or checkpoints them to this device's cache, and service-wide
+events of it reach no other conversation. Closing the sheet interrupts a running
+turn and unsubscribes, so the host unloads the thread; its running mark,
+buffered items and recorded settings go with it, and a late event of a closed
+side chat marks nothing as running. A source that has never been sent a message
+is refused with "send a message first", and a Guardian review has none.
+
 ## Storage
 
 Forks of paginated threads, the default for current Codex, copy nothing. The

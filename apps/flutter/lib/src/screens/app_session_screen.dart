@@ -53,6 +53,9 @@ import 'package:pocox/src/screens/app_session/message_editor.dart';
 import 'package:pocox/src/screens/app_session/model_feedback.dart';
 import 'package:pocox/src/screens/app_session/option_picker.dart';
 import 'package:pocox/src/screens/app_session/session_access_panel.dart';
+import 'package:pocox/src/screens/app_session/side_chat_sheet.dart';
+import 'package:pocox/src/screens/app_session/side_pull.dart';
+import 'package:pocox/src/screens/app_session/transcript_context.dart';
 import 'package:pocox/src/screens/app_session/transcript_model.dart';
 import 'package:pocox/src/screens/app_session/user_input_card.dart';
 import 'package:pocox/src/screens/app_session/generated_image_card.dart';
@@ -137,6 +140,7 @@ part 'app_session/session_recovery.dart';
 part 'app_session/session_review.dart';
 part 'app_session/session_send.dart';
 part 'app_session/session_setup.dart';
+part 'app_session/session_side_chat.dart';
 part 'app_session/session_status.dart';
 part 'app_session/session_supplement.dart';
 part 'app_session/session_title.dart';
@@ -258,6 +262,16 @@ class _AppSessionState extends ConsumerState<AppSessionScreen>
   /// that in `setState` would rebuild the whole transcript — 10k lines of widget
   /// tree — to move a 2 px tick, so only the ticks listen.
   final _visibleRows = ValueNotifier<(int, int)?>(null);
+
+  /// What rows share with the sheets and viewers they open
+  /// ([TranscriptContext]); held once so its identity is stable.
+  late final _rowShare = (
+    loader: _loadHostImage,
+    itemById: _transcriptItem,
+    workFrom: _transcriptWork,
+    changes: ValueNotifier<int>(0),
+  );
+  final _sidePull = _SidePull();
   // Ordered timeline + an id→index map for upserting streamed/updated items.
   final List<TranscriptItem> _items = [];
   final Map<String, int> _itemIndex = {};
@@ -926,6 +940,8 @@ class _AppSessionState extends ConsumerState<AppSessionScreen>
     _scroll.dispose();
     _list.dispose();
     _visibleRows.dispose();
+    _rowShare.changes.dispose();
+    _sidePull.dispose();
     _elapsed.dispose();
     _quotaRev.dispose();
     _context.dispose();
@@ -951,17 +967,7 @@ class _AppSessionState extends ConsumerState<AppSessionScreen>
   double get _columnWidth => _context.cardShown ? 640 : 820;
 
   @override
-  Widget build(BuildContext context) => SessionFileLinks(
-    api: ref.read(bridgeApiProvider),
-    serviceKey: widget.serviceKey,
-    threadId: _threadId,
-    cwd: _cwd,
-    child: SessionFeatureScope(
-      guardianReviews: _caps.guardian,
-      onReviewChange: _openChangeInReview,
-      child: _buildSession(context),
-    ),
-  );
+  Widget build(BuildContext context) => _sessionScopes(_buildSession(context));
 
   /// Narrowest composer card that keeps the dictation microphone inline;
   /// below it the `+` menu carries it.
@@ -984,5 +990,9 @@ class _AppSessionState extends ConsumerState<AppSessionScreen>
   /// apart from a first read even by a screen created after the change.
   static final Map<String, Set<String>> _catalogByService = {};
 
-  void _updateState(VoidCallback change) => setState(change);
+  void _updateState(VoidCallback change) {
+    setState(change);
+    // An open step sheet follows its row.
+    _rowShare.changes.value++;
+  }
 }

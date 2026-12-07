@@ -1,7 +1,9 @@
 /// Native syntax tokens with Flutter-owned colors, fonts and selection.
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'syntax_highlighter.dart';
 export 'syntax_highlighter.dart' show SyntaxHighlighter, HighlightLease;
@@ -118,36 +120,112 @@ TextSpan highlightCode({
   Uint32List? runs,
 }) {
   final lang = resolveLanguage(language);
-  runs ??= lang == null ? null : SyntaxHighlighter.shared.peek(code, lang);
+  return highlightRange(
+    code: code,
+    start: 0,
+    end: code.length,
+    runs:
+        runs ??
+        (lang == null ? null : SyntaxHighlighter.shared.peek(code, lang)),
+    base: base,
+    brightness: brightness,
+    allowItalic: allowItalic,
+  );
+}
+
+/// [code] from [start] to [end] coloured by [runs], the native runs of the
+/// whole of [code], so a long source can be laid out a line at a time from
+/// one parse. Plain when the runs are missing or are not [code]'s.
+TextSpan highlightRange({
+  required String code,
+  required int start,
+  required int end,
+  required Uint32List? runs,
+  required TextStyle base,
+  required Brightness brightness,
+  bool allowItalic = true,
+}) {
+  final plain = TextSpan(text: code.substring(start, end), style: base);
   if (runs == null ||
       runs.isEmpty ||
       runs.length.isOdd ||
       runs[runs.length - 2] != code.length) {
-    return TextSpan(text: code, style: base);
+    return plain;
+  }
+  // The first run ending past [start]: run ends only grow.
+  var low = 0, high = runs.length ~/ 2;
+  while (low < high) {
+    final mid = (low + high) ~/ 2;
+    if (runs[mid * 2] <= start) {
+      low = mid + 1;
+    } else {
+      high = mid;
+    }
   }
   final colors = _palette(brightness);
   final children = <TextSpan>[];
-  var start = 0;
-  for (var i = 0; i < runs.length; i += 2) {
-    final end = runs[i], role = runs[i + 1], color = role & 255;
-    if (end <= start || end > code.length || color >= colors.length) {
-      return TextSpan(text: code, style: base);
-    }
-    children.add(
-      TextSpan(
-        text: code.substring(start, end),
-        style: TextStyle(
-          color: color == 0 ? null : colors[color],
-          fontWeight: role & 256 == 0 ? null : FontWeight.w600,
-          fontStyle: allowItalic && role & 512 != 0
-              ? FontStyle.italic
-              : FontStyle.normal,
+  var from = low == 0 ? 0 : runs[low * 2 - 2];
+  for (var i = low * 2; i < runs.length && from < end; i += 2) {
+    final to = runs[i], role = runs[i + 1], color = role & 255;
+    if (to <= from || to > code.length || color >= colors.length) return plain;
+    final piece = code.substring(math.max(from, start), math.min(to, end));
+    if (piece.isNotEmpty) {
+      children.add(
+        TextSpan(
+          text: piece,
+          style: TextStyle(
+            color: color == 0 ? null : colors[color],
+            fontWeight: role & 256 == 0 ? null : FontWeight.w600,
+            fontStyle: allowItalic && role & 512 != 0
+                ? FontStyle.italic
+                : FontStyle.normal,
+          ),
         ),
-      ),
-    );
-    start = end;
+      );
+    }
+    from = to;
   }
   return TextSpan(style: base, children: children);
+}
+
+/// The native highlight runs of one source: at once when they are cached,
+/// otherwise when the highlighter answers, which [onLoaded] reports. Owned by
+/// one state, which calls [dispose].
+class HighlightRuns {
+  /// Creates a loader that calls [onLoaded] when runs arrive later.
+  HighlightRuns(this.onLoaded);
+
+  /// Called when runs requested by [load] arrive after it returned.
+  final VoidCallback onLoaded;
+
+  HighlightLease? _lease;
+
+  /// The runs of the source last loaded, once known; null for plain text.
+  Uint32List? runs;
+
+  /// Starts on [code] as [language], dropping any earlier request.
+  void load(String code, String language) {
+    _lease?.release();
+    _lease = null;
+    final grammar = resolveLanguage(language);
+    runs = grammar == null
+        ? null
+        : SyntaxHighlighter.shared.peek(code, grammar);
+    if (grammar == null || runs != null) return;
+    final lease = _lease = SyntaxHighlighter.shared.request(code, grammar);
+    lease.result.then((loaded) {
+      if (identical(_lease, lease) && loaded.isNotEmpty) {
+        runs = loaded;
+        onLoaded();
+      }
+    });
+  }
+
+  /// Drops the request.
+  void dispose() {
+    _lease?.release();
+    _lease = null;
+  }
 }
 
 /// Shared code renderer for fences, file previews and both diff surfaces.
@@ -170,13 +248,15 @@ class HighlightedCode extends StatefulWidget {
 }
 
 class _HighlightedCodeState extends State<HighlightedCode> {
-  HighlightLease? _lease;
-  Uint32List? _runs;
+  late final HighlightRuns _runs = HighlightRuns(() {
+    if (mounted) setState(() => _span = null);
+  });
   TextSpan? _span;
+
   @override
   void initState() {
     super.initState();
-    _load();
+    _runs.load(widget.code, widget.language);
   }
 
   @override
@@ -187,37 +267,15 @@ class _HighlightedCodeState extends State<HighlightedCode> {
         old.allowItalic != widget.allowItalic) {
       _span = null;
     }
-    if (old.code != widget.code || old.language != widget.language) _load();
-  }
-
-  void _load() {
-    _lease?.release();
-    _span = null;
-    final language = resolveLanguage(widget.language);
-    _runs = language == null
-        ? null
-        : SyntaxHighlighter.shared.peek(widget.code, language);
-    if (language == null || _runs != null) {
-      _lease = null;
-      return;
+    if (old.code != widget.code || old.language != widget.language) {
+      _span = null;
+      _runs.load(widget.code, widget.language);
     }
-    final lease = _lease = SyntaxHighlighter.shared.request(
-      widget.code,
-      language,
-    );
-    lease.result.then((runs) {
-      if (mounted && identical(_lease, lease) && runs.isNotEmpty) {
-        setState(() {
-          _runs = runs;
-          _span = null;
-        });
-      }
-    });
   }
 
   @override
   void dispose() {
-    _lease?.release();
+    _runs.dispose();
     super.dispose();
   }
 
@@ -229,7 +287,7 @@ class _HighlightedCodeState extends State<HighlightedCode> {
       base: widget.base,
       brightness: widget.brightness,
       allowItalic: widget.allowItalic,
-      runs: _runs,
+      runs: _runs.runs,
     ),
   );
 }
