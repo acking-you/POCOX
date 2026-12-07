@@ -1253,7 +1253,7 @@ abstract class AppLocalizations {
   /// No description provided for @sideChatRelease.
   ///
   /// In en, this message translates to:
-  /// **'Release for a side chat'**
+  /// **'Release to open a side chat'**
   String get sideChatRelease;
 
   /// No description provided for @previewImage.

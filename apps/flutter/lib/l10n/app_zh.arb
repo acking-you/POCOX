@@ -214,7 +214,7 @@
   "sideChatStarting": "正在开启旁支对话…",
   "sideChatFailed": "无法开启旁支对话：{error}",
   "sideChatPull": "上拉开启旁支对话",
-  "sideChatRelease": "松手开启旁支对话",
+  "sideChatRelease": "松手即可开启旁支对话",
   "previewImage": "点击预览",
   "imageLoadFailed": "无法加载此图片",
   "imageSaved": "已保存到 {path}",

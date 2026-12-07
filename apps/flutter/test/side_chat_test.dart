@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pocox/src/bridge_api.dart';
 import 'package:pocox/src/screens/app_session/side_chat_sheet.dart';
+import 'package:pocox/src/screens/app_session/side_pull.dart';
 import 'package:pocox/src/screens/app_session_screen.dart';
 
 import 'fake_bridge_api.dart';
@@ -77,8 +78,9 @@ void main() {
   setUp(AppSessionScreen.debugResetThreadMemory);
 
   testWidgets(
-    'pulling up past the end opens a side chat on release',
-    // A clamping list reports the pull as overscroll; a bouncing one moves.
+    'pulling up past the end fills a ring; letting go when full opens a '
+    'side chat',
+    // iOS lists bounce on their own; on Android the end opens for the pull.
     variant: TargetPlatformVariant(const {
       TargetPlatform.android,
       TargetPlatform.iOS,
@@ -90,23 +92,35 @@ void main() {
       final haptics = recordHaptics(t);
       final api = await open(t);
 
-      final list = find.text('done refactoring');
-      expect(list, findsOneWidget);
-      final gesture = await t.startGesture(t.getCenter(list));
-      // A short pull only promises.
-      for (var i = 0; i < 4; i++) {
+      final last = find.text('done refactoring');
+      expect(last, findsOneWidget);
+      final rest = t.getTopLeft(last).dy;
+      final gesture = await t.startGesture(t.getCenter(last));
+      // A short pull only promises, in the space it opens.
+      for (var i = 0; i < 6; i++) {
         await gesture.moveBy(const Offset(0, -10));
         await t.pump();
       }
       expect(find.byKey(const Key('side-chat-pull-hint')), findsOneWidget);
       expect(find.text('上拉开启旁支对话'), findsOneWidget);
+      expect(t.getTopLeft(last).dy, lessThan(rest), reason: 'the end opens');
+      final ring = t.widget<SidePullIndicator>(find.byType(SidePullIndicator));
+      expect(ring.progress, inExclusiveRange(0, 1));
       expect(haptics, isEmpty);
-      // Past the threshold it arms, with a tick.
-      for (var i = 0; i < 30 && find.text('松手开启旁支对话').evaluate().isEmpty; i++) {
+      // Full, it arms with a tick.
+      for (
+        var i = 0;
+        i < 60 && find.text('松手即可开启旁支对话').evaluate().isEmpty;
+        i++
+      ) {
         await gesture.moveBy(const Offset(0, -10));
         await t.pump();
       }
-      expect(find.text('松手开启旁支对话'), findsOneWidget);
+      expect(find.text('松手即可开启旁支对话'), findsOneWidget);
+      expect(
+        t.widget<SidePullIndicator>(find.byType(SidePullIndicator)).armed,
+        isTrue,
+      );
       expect(haptics, ['selectionClick']);
 
       await gesture.up();
@@ -161,23 +175,38 @@ void main() {
     },
   );
 
-  testWidgets('a pull let go early opens nothing', (t) async {
-    t.view.physicalSize = const Size(400, 800);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    final api = await open(t);
-    final gesture = await t.startGesture(
-      t.getCenter(find.text('done refactoring')),
-    );
-    for (var i = 0; i < 3; i++) {
-      await gesture.moveBy(const Offset(0, -10));
-      await t.pump();
-    }
-    await gesture.up();
-    await frames(t);
-    expect(api.sideChatStarts, isEmpty);
-    expect(find.byType(SideChatSheet), findsNothing);
-  });
+  testWidgets(
+    'a pull let go before the ring is full opens nothing and closes',
+    variant: TargetPlatformVariant(const {
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+    (t) async {
+      t.view.physicalSize = const Size(400, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final haptics = recordHaptics(t);
+      final api = await open(t);
+      final last = find.text('done refactoring');
+      final rest = t.getTopLeft(last).dy;
+      final gesture = await t.startGesture(t.getCenter(last));
+      for (var i = 0; i < 8; i++) {
+        await gesture.moveBy(const Offset(0, -10));
+        await t.pump();
+      }
+      expect(
+        t.widget<SidePullIndicator>(find.byType(SidePullIndicator)).armed,
+        isFalse,
+      );
+      await gesture.up();
+      await t.pumpAndSettle();
+      expect(api.sideChatStarts, isEmpty);
+      expect(find.byType(SideChatSheet), findsNothing);
+      expect(haptics, isEmpty);
+      expect(find.byKey(const Key('side-chat-pull-hint')), findsNothing);
+      expect(t.getTopLeft(last).dy, rest, reason: 'the end springs back');
+    },
+  );
 
   testWidgets(
     'a side chat asks read-only, answers in the sheet, and leaves the '

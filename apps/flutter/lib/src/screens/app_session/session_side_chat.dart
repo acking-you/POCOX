@@ -1,20 +1,32 @@
 part of '../app_session_screen.dart';
 
-/// How far past the conversation's end a pull must go to open a side chat.
-const double _sidePullThreshold = 72;
+/// How far past the conversation's end a pull must open it to fill the
+/// indicator, so that letting go opens a side chat.
+const double _sidePullThreshold = 80;
 
 /// The pull at the conversation's end that opens a side chat
 /// ([showSideChat]); owned by the screen.
 class _SidePull {
-  /// How far past the end the reader is pulling now; zero at rest.
+  /// How far the conversation is pulled past its end now; zero at rest.
   final distance = ValueNotifier<double>(0);
 
-  /// Whether the reader's current drag began at the conversation's end;
-  /// only such a drag pulls for a side chat.
-  bool fromEnd = false;
+  /// Whether the reader's current drag pulls for a side chat: it began at
+  /// the end of a conversation that can have one.
+  bool pulling = false;
+
+  /// Whether the finger has let go of a pull and the end is closing again;
+  /// the indicator closes with it.
+  bool settling = false;
 
   /// Whether a side chat sheet is open.
   bool open = false;
+
+  /// The transcript's physics: room to pull past the end on a platform
+  /// whose lists do not bounce.
+  late final physics = SidePullPhysics(
+    pulling: () => pulling,
+    parent: const AlwaysScrollableScrollPhysics(),
+  );
 
   /// Whether letting go now opens a side chat.
   bool get armed => distance.value >= _sidePullThreshold;
@@ -29,56 +41,64 @@ extension _SessionSideChat on _AppSessionState {
   bool get _canSideChat =>
       _caps.protocol == 'codex-app-server' && _canFork && _items.isNotEmpty;
 
-  /// Follows a drag past the end of the conversation, for a touch screen.
+  /// Follows a pull past the end of the conversation, on a touch screen.
   ///
-  /// Both overscroll idioms count: a clamping list (Android) reports the
-  /// pull as overscroll and stays put; a bouncing one (iOS) moves past its
-  /// end. Only the reader's own drag that began at the end counts: one
-  /// that reaches the end on the way, or a fling that lands there, is still
-  /// reading.
+  /// Only the reader's own drag that began at the end pulls: a swipe that
+  /// reaches the end on the way, or a fling that lands there, is still
+  /// reading. While it pulls, the end opens like a rubber band on every
+  /// platform ([SidePullPhysics]), and how far it is open is the pull.
   void _trackSidePull(ScrollNotification event) {
     if (_isDesktop || _sidePull.open || event.metrics.axis != Axis.vertical) {
       return;
     }
+    final pull = _sidePull;
+    final metrics = event.metrics;
     if (event is ScrollStartNotification) {
-      _sidePull.fromEnd =
-          event.dragDetails != null &&
-          event.metrics.pixels >= event.metrics.maxScrollExtent - 1;
+      // A fling or the spring back after a pull starts no pull of its own.
+      if (event.dragDetails == null) return;
+      // A pull at a gap reads the missing history instead (see
+      // [_onTranscriptScroll]).
+      pull
+        ..settling = false
+        ..pulling =
+            _canSideChat &&
+            _rows.lastOrNull is! HistoryGap &&
+            metrics.pixels >= metrics.maxScrollExtent - 1;
+      if (!pull.pulling) pull.distance.value = 0;
       return;
     }
-    if (!_sidePull.fromEnd) return;
-    final pull = _sidePull.distance;
-    double? next;
-    if (event is OverscrollNotification &&
-        event.dragDetails != null &&
-        event.overscroll > 0) {
-      next = pull.value + event.overscroll;
-    } else if (event is ScrollUpdateNotification && event.dragDetails != null) {
-      final past = event.metrics.pixels - event.metrics.maxScrollExtent;
-      if (past > 0) {
-        next = past;
-      } else if (pull.value > 0) {
-        // Dragging back toward the conversation takes the pull back.
-        next = math.max(0, pull.value + (event.scrollDelta ?? 0));
-      }
+    if (event is ScrollEndNotification) {
+      pull
+        ..settling = false
+        ..distance.value = 0;
+      return;
     }
-    if (next == null) return;
-    // A pull at a gap reads the missing history instead (see
-    // [_onTranscriptScroll]), and only a conversation that can have a side
-    // chat offers one.
-    if (_rows.lastOrNull is HistoryGap || !_canSideChat) next = 0;
-    final wasArmed = _sidePull.armed;
-    pull.value = next;
-    if (!wasArmed && _sidePull.armed) {
-      unawaited(HapticFeedback.selectionClick());
+    if (event is! ScrollUpdateNotification) return;
+    final open = math.max(0.0, metrics.pixels - metrics.maxScrollExtent);
+    if (pull.settling) {
+      // Once let go it only closes, even where a fling carries it on.
+      pull.distance.value = math.min(pull.distance.value, open);
+      if (open == 0) pull.settling = false;
+    } else if (pull.pulling) {
+      final wasArmed = pull.armed;
+      pull.distance.value = open;
+      if (!wasArmed && pull.armed) {
+        unawaited(HapticFeedback.selectionClick());
+      }
     }
   }
 
-  /// The finger left the conversation: past the threshold, a side chat opens.
-  void _releaseSidePull() {
-    final armed = _sidePull.armed;
-    _sidePull.distance.value = 0;
-    if (!armed || !_canSideChat) return;
+  /// The finger left the conversation: a full pull opens a side chat, any
+  /// other closes as the end springs back.
+  void _releaseSidePull({bool cancelled = false}) {
+    final pull = _sidePull;
+    if (!pull.pulling) return;
+    final open = pull.armed && !cancelled && _canSideChat;
+    pull
+      ..pulling = false
+      ..settling = !open;
+    if (!open) return;
+    pull.distance.value = 0;
     unawaited(HapticFeedback.mediumImpact());
     unawaited(_openSideChat());
   }
@@ -100,56 +120,25 @@ extension _SessionSideChat on _AppSessionState {
     }
   }
 
-  /// What a pull at the end promises, rising with it from above the
-  /// composer: "pull" until letting go would open, then "release".
+  /// What a pull at the end shows, centred in the space it opens between
+  /// the conversation and the composer: "pull" while the ring fills, then
+  /// "release" over a filled disc.
   Widget _sidePullHint(AppLocalizations l10n) => IgnorePointer(
     child: ValueListenableBuilder<double>(
       valueListenable: _sidePull.distance,
       builder: (context, pulled, _) {
-        if (pulled <= 4) return const SizedBox.shrink();
-        final scheme = Theme.of(context).colorScheme;
-        final progress = (pulled / _sidePullThreshold).clamp(0.0, 1.0);
-        final armed = progress >= 1;
-        return Center(
-          child: Opacity(
-            opacity: progress,
-            child: Transform.translate(
-              offset: Offset(0, 12 * (1 - progress)),
-              child: Material(
-                key: const Key('side-chat-pull-hint'),
-                color: armed
-                    ? scheme.primaryContainer
-                    : floatingSurface(scheme),
-                elevation: 2,
-                shape: const StadiumBorder(),
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 8,
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(
-                        armed ? AppIcons.forum_outlined : AppIcons.arrow_upward,
-                        size: 16,
-                        color: armed
-                            ? scheme.onPrimaryContainer
-                            : scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 8),
-                      Text(
-                        armed ? l10n.sideChatRelease : l10n.sideChatPull,
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: armed
-                              ? scheme.onPrimaryContainer
-                              : scheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+        if (pulled <= 2) return const SizedBox.shrink();
+        final progress = pulled / _sidePullThreshold;
+        return SizedBox(
+          key: const Key('side-chat-pull-hint'),
+          // The space under the conversation's last row is the end's own
+          // padding plus the pull.
+          height: 12 + pulled,
+          child: OverflowBox(
+            maxHeight: double.infinity,
+            child: SidePullIndicator(
+              progress: progress,
+              label: progress >= 1 ? l10n.sideChatRelease : l10n.sideChatPull,
             ),
           ),
         );

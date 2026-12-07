@@ -54,6 +54,7 @@ import 'package:pocox/src/screens/app_session/model_feedback.dart';
 import 'package:pocox/src/screens/app_session/option_picker.dart';
 import 'package:pocox/src/screens/app_session/session_access_panel.dart';
 import 'package:pocox/src/screens/app_session/side_chat_sheet.dart';
+import 'package:pocox/src/screens/app_session/side_pull.dart';
 import 'package:pocox/src/screens/app_session/transcript_context.dart';
 import 'package:pocox/src/screens/app_session/transcript_model.dart';
 import 'package:pocox/src/screens/app_session/user_input_card.dart';

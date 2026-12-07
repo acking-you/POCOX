@@ -144,7 +144,7 @@ extension _TranscriptList on _AppSessionState {
         KeyedSubtree(key: _anchorKey(r), child: _transcriptRow(r));
     return CustomScrollView(
       controller: _scroll,
-      physics: const AlwaysScrollableScrollPhysics(),
+      physics: _sidePull.physics,
       center: list.centerKey,
       slivers: [
         SliverColumn(

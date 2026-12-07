@@ -21,10 +21,11 @@ breaking change goes.
     a wide window) that keeps following a running step, instead of expanding in
     place.
   - **Side chats** for Codex conversations: at the end of the conversation,
-    keep pulling up and let go (with a haptic tap), or pick **Open a side
-    chat** in the conversation menu, to ask a quick question in a sheet. It is
-    a temporary, read-only fork that never asks for approval, is never saved
-    and leaves the conversation untouched; closing it ends it.
+    keep pulling up until the ring fills and let go (with a haptic tap), or
+    pick **Open a side chat** in the conversation menu, to ask a quick
+    question in a sheet. It is a temporary, read-only fork that never asks
+    for approval, is never saved and leaves the conversation untouched;
+    closing it ends it.
     ([side chats](docs/session-fork.md#side-chats))
 - **Sign in with a pairing code.** No GitHub account needed: every device has one
   long-lived code, and devices linked by their codes count as one user.

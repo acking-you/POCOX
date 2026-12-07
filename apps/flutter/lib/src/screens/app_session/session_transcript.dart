@@ -422,14 +422,14 @@ extension _SessionTranscript on _AppSessionState {
           onPointerDown: (_) => _scroll.stickToEnd = false,
           // Letting go of a pull past the end opens a side chat.
           onPointerUp: (_) => _releaseSidePull(),
-          onPointerCancel: (_) => _sidePull.distance.value = 0,
+          onPointerCancel: (_) => _releaseSidePull(cancelled: true),
           child: SelectionArea(child: _transcriptList(l10n)),
         ),
         _aboveComposer(
           (overlay) => Positioned(
             left: 0,
             right: 0,
-            bottom: overlay + 12,
+            bottom: overlay,
             child: _sidePullHint(l10n),
           ),
         ),

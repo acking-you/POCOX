@@ -641,7 +641,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get sideChatPull => '上拉开启旁支对话';
 
   @override
-  String get sideChatRelease => '松手开启旁支对话';
+  String get sideChatRelease => '松手即可开启旁支对话';
 
   @override
   String get previewImage => '点击预览';

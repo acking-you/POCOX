@@ -674,7 +674,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sideChatPull => 'Pull up for a side chat';
 
   @override
-  String get sideChatRelease => 'Release for a side chat';
+  String get sideChatRelease => 'Release to open a side chat';
 
   @override
   String get previewImage => 'Click to preview';

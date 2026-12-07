@@ -182,14 +182,20 @@ it, as Codex's own `/side` does (`codex-rs/tui/src/app/side.rs`). It opens as a
 sheet over the conversation on a phone and a dialog on a wide window
 (`screens/app_session/side_chat_sheet.dart`), from two places:
 
-- Pulling up past the end of the conversation on a touch screen and letting go
-  (`screens/app_session/session_side_chat.dart`). A hint rises above the
-  composer as the pull grows and says "release" past 72 px, with a selection
-  tick; letting go there opens the chat with a firmer tap. Both overscroll
-  idioms count (a clamping list's overscroll, a bouncing list's travel past
-  its end), but only a drag of the reader's that began at the end: a swipe
-  that reaches the end on the way, or a fling that lands there, is still
-  reading. A pull at a history gap still reads the gap instead.
+- Pulling up past the end of the conversation on a touch screen until the
+  ring fills, and letting go (`screens/app_session/session_side_chat.dart`,
+  `screens/app_session/side_pull.dart`). The pull opens a space under the last
+  row, and an indicator centred in it fills a ring as it grows. At 80 px the
+  ring becomes a filled disc and the label says "release", with a selection
+  tick. Letting go then opens the chat with a firmer tap; letting go any
+  earlier opens nothing, and the space closes again.
+  - Only a drag of the reader's that began at the end pulls. A swipe that
+    reaches the end on the way, or a fling that lands there, is still reading.
+  - iOS lists already bounce past their end. On a platform whose lists clamp
+    (Android), `SidePullPhysics` lets the end stretch like a rubber band with
+    iOS's friction, but only during such a pull; the platform's own physics
+    then bring it back.
+  - A pull at a history gap still reads the gap instead.
 - **Open a side chat** in the conversation menu or context sheet.
 
 It is offered where a fork of the latest state is (`_canFork`), for a Codex

@@ -226,7 +226,7 @@
     "placeholders": { "error": { "type": "String" } }
   },
   "sideChatPull": "Pull up for a side chat",
-  "sideChatRelease": "Release for a side chat",
+  "sideChatRelease": "Release to open a side chat",
   "previewImage": "Click to preview",
   "imageLoadFailed": "Couldn't load this image",
   "imageSaved": "Saved to {path}",
