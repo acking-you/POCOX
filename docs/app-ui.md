@@ -418,6 +418,32 @@ for Flutter diagnostics. Native console lifetime tests live in
 - A user attachment whose temp file is gone is served from the rollout's inline
   copy (`crates/pocox-codex/src/rollout/inline_image.rs`). Host images are
   cached per host and thread, 64 MiB (`widgets/message_images.dart`).
+- A step shows the pictures it involved as thumbnails (`stepImages` in
+  `screens/app_session/transcript_context.dart`): images a tool returned as
+  typed content (an ACP read, an MCP screenshot, a dynamic tool's image) and
+  the file a Codex `imageView` looked at, read the way a message's host image
+  is. A folded turn or a folded run of steps shows its steps' pictures under
+  its header; opened, each picture moves to its own step. A path merely named
+  in a command or a result is never read. The bridge lifts a Codex tool's
+  images out of its result (`engine/app_session_tool_images.rs`, at most 8 of
+  8 MiB each) and leaves a `[image, N bytes]` marker in the readable detail.
+- Tapping a step opens its full input and output (`showStepDetails`,
+  `screens/app_session/activity/step_details.dart`): a bottom sheet on a
+  phone, a dialog on a wide window, never an inline expansion. Blocks are laid
+  out whole (`StepBody(bounded: false)`) and the sheet scrolls once. A sheet
+  follows a running step through `TranscriptContext.changes`, which the
+  screen's `_updateState` ticks, and keeps what it showed when a history
+  reload drops the row. Groups and turn folds still expand in place.
+- The image viewer (`widgets/image_viewer.dart`) grows out of the tapped
+  thumbnail (a `Hero` tagged per strip and image, its frame already shaped to
+  the picture from the thumbnail's decode) over a backdrop the transcript
+  shows through. Swipe sideways between a message's images; pinch or
+  double-tap (2.5× about the tap) to zoom, and a zoomed picture pans instead
+  of paging; swipe down to close, the backdrop fading with the distance. On
+  touch a tap shows or hides the controls and a pinch below fit springs back;
+  on desktop a click closes, and the zoom bar, arrow keys and Escape stand in.
+- Pulling up past the end on a touch screen opens a side chat
+  ([side chats](session-fork.md#side-chats)); so does the conversation menu.
 - The read-only foot (takeover, read-only, Guardian, host access) is the
   composer's glass card over the same fade.
 

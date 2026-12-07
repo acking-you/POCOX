@@ -252,6 +252,7 @@ impl TestSession {
                 pending_approvals: Default::default(),
                 transcript: Default::default(),
                 pagination: Default::default(),
+                side_chats: Default::default(),
             });
         Self(key)
     }

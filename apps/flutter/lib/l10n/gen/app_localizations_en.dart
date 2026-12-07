@@ -644,6 +644,39 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imageSave => 'Save image';
 
   @override
+  String get imageViewerClose => 'Close image';
+
+  @override
+  String get sideChatTitle => 'Side chat';
+
+  @override
+  String get sideChatAction => 'Open a side chat';
+
+  @override
+  String get sideChatSubtitle => 'Not saved · the conversation stays as it is';
+
+  @override
+  String get sideChatEmpty =>
+      'Ask a quick question about this conversation. The agent can look around but changes nothing.';
+
+  @override
+  String get sideChatInputHint => 'Ask on the side…';
+
+  @override
+  String get sideChatStarting => 'Starting a side chat…';
+
+  @override
+  String sideChatFailed(String error) {
+    return 'Couldn\'t start a side chat: $error';
+  }
+
+  @override
+  String get sideChatPull => 'Pull up for a side chat';
+
+  @override
+  String get sideChatRelease => 'Release for a side chat';
+
+  @override
   String get previewImage => 'Click to preview';
 
   @override

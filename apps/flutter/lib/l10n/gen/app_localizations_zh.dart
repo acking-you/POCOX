@@ -612,6 +612,38 @@ class AppLocalizationsZh extends AppLocalizations {
   String get imageSave => '保存图片';
 
   @override
+  String get imageViewerClose => '关闭图片';
+
+  @override
+  String get sideChatTitle => '旁支对话';
+
+  @override
+  String get sideChatAction => '开启旁支对话';
+
+  @override
+  String get sideChatSubtitle => '不会保存 · 对话保持原样';
+
+  @override
+  String get sideChatEmpty => '就这段对话快速问个问题。智能体可以查看，但不会做任何修改。';
+
+  @override
+  String get sideChatInputHint => '旁支提问…';
+
+  @override
+  String get sideChatStarting => '正在开启旁支对话…';
+
+  @override
+  String sideChatFailed(String error) {
+    return '无法开启旁支对话：$error';
+  }
+
+  @override
+  String get sideChatPull => '上拉开启旁支对话';
+
+  @override
+  String get sideChatRelease => '松手开启旁支对话';
+
+  @override
   String get previewImage => '点击预览';
 
   @override

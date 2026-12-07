@@ -8,6 +8,7 @@ use pocox_codex::client::Inbound;
 use serde_json::{json, Value};
 
 use super::live::LiveTranscript;
+use super::tool_images::{tool_images, without_image_payloads};
 use super::{AppEvent, ThreadItem};
 
 /// Stable per-turn id for the synthesized `plan` item. The evolving plan
@@ -249,6 +250,14 @@ pub(super) fn map_event(inbound: Inbound) -> AppEvent {
             // Images already have a bounded DTO field; never duplicate the
             // upstream base64 payload through the raw notification channel.
             item.remove("result");
+        }
+    }
+    if !event.images.is_empty()
+        && matches!(event.item_type.as_deref(), Some("mcpToolCall" | "dynamicToolCall"))
+    {
+        // The same: a tool's returned pictures travel as `images` only.
+        if let Some(item) = params.get_mut("item") {
+            *item = without_image_payloads(item);
         }
     }
     event.raw = params.to_string();
@@ -606,11 +615,14 @@ pub(super) fn summarize_item(item: &Value) -> (String, String, String) {
 /// Pretty-print a small, ordered subset of an item's structured fields.
 /// Null/absent fields are omitted so an expandable activity row stays useful
 /// without dumping the entire protocol object (which may include image bytes).
+///
+/// Image payloads are named rather than copied: a tool's returned pictures
+/// travel as the item's images.
 fn selected_json(item: &Value, fields: &[&str]) -> String {
     let mut selected = serde_json::Map::new();
     for field in fields {
         if let Some(value) = item.get(field).filter(|value| !value.is_null()) {
-            selected.insert((*field).to_string(), value.clone());
+            selected.insert((*field).to_string(), without_image_payloads(value));
         }
     }
     if selected.is_empty() {
@@ -676,12 +688,15 @@ pub(in crate::engine) fn format_content_diff(path: &str, content: &str, added: b
 /// `fileId` references have no downloadable URL in this protocol. Preserve
 /// them as `codex-file:` references so the UI can show an unavailable preview
 /// without treating an opaque cloud ID as a host filesystem path.
+///
+/// A tool call's own returned pictures (MCP image content, dynamic tool
+/// images) are its images too, shown on its step (see [`tool_images`]).
 pub(super) fn item_images(item: &Value) -> Vec<String> {
-    if item.get("type").and_then(Value::as_str) == Some("imageGeneration") {
-        return pocox_codex::protocol::image_generation_images(item);
-    }
-    if item.get("type").and_then(Value::as_str) != Some("userMessage") {
-        return Vec::new();
+    match item.get("type").and_then(Value::as_str) {
+        Some("imageGeneration") => return pocox_codex::protocol::image_generation_images(item),
+        Some("mcpToolCall" | "dynamicToolCall") => return tool_images(item),
+        Some("userMessage") => {},
+        _ => return Vec::new(),
     }
     item.get("content")
         .and_then(Value::as_array)

@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:pocox/l10n/gen/app_localizations.dart';
@@ -34,6 +35,13 @@ Future<void> _openViewer(WidgetTester tester, Uint8List bytes) async {
     ),
   );
   await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+}
+
+/// A single tap, once the viewer has stopped waiting for a second one.
+Future<void> _tapOnce(WidgetTester tester, {required Offset at}) async {
+  await tester.tapAt(at);
+  await tester.pump(kDoubleTapTimeout + const Duration(milliseconds: 10));
   await tester.pumpAndSettle();
 }
 
@@ -216,75 +224,219 @@ void main() {
     },
   );
 
-  testWidgets('ImageViewerPage closes when tapping the backdrop', (
-    tester,
-  ) async {
-    await _openViewer(tester, _png(w: 20, h: 20));
-    expect(find.byType(ImageViewerPage), findsOneWidget);
-    // Bottom-LEFT, not bottom-centre: away from the centred image, the AppBar,
-    // and the zoom pill that now floats at the bottom centre.
-    await tester.tapAt(const Offset(80, 550));
-    await tester.pumpAndSettle();
-    expect(find.byType(ImageViewerPage), findsNothing);
-  });
+  testWidgets(
+    'a desktop click anywhere closes the viewer',
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    (tester) async {
+      await _openViewer(tester, _png(w: 20, h: 20));
+      expect(find.byType(ImageViewerPage), findsOneWidget);
+      // Bottom-LEFT, away from the centred image and the zoom pill.
+      await _tapOnce(tester, at: const Offset(80, 550));
+      expect(find.byType(ImageViewerPage), findsNothing);
 
-  testWidgets('ImageViewerPage closes on a tap over the image too', (
+      // Over the picture too: a mouse has no swipe to close with.
+      await _openViewer(tester, _png(w: 400, h: 400));
+      await _tapOnce(tester, at: tester.getCenter(find.byType(Image).last));
+      expect(find.byType(ImageViewerPage), findsNothing);
+    },
+  );
+
+  testWidgets('a tap on a touch screen hides and shows the controls', (
     tester,
   ) async {
     await _openViewer(tester, _png(w: 400, h: 400));
-    // The tap lands on the opaque backdrop layer over the image, not the
-    // Image RenderBox itself — that's the point, so silence the miss warning.
-    await tester.tap(find.byType(Image), warnIfMissed: false);
+    double closeOpacity() => tester
+        .widget<AnimatedOpacity>(
+          find.ancestor(
+            of: find.byKey(const Key('image-viewer-close')),
+            matching: find.byType(AnimatedOpacity),
+          ),
+        )
+        .opacity;
+    expect(closeOpacity(), 1);
+    // No zoom pill on a phone: pinch and double-tap zoom there.
+    expect(find.byKey(const Key('image-zoom-bar')), findsNothing);
+
+    await _tapOnce(tester, at: const Offset(200, 300));
+    expect(find.byType(ImageViewerPage), findsOneWidget, reason: 'not closed');
+    expect(closeOpacity(), 0);
+
+    await _tapOnce(tester, at: const Offset(200, 300));
+    expect(closeOpacity(), 1);
+
+    await tester.tap(find.byKey(const Key('image-viewer-close')));
     await tester.pumpAndSettle();
     expect(find.byType(ImageViewerPage), findsNothing);
   });
 
-  testWidgets('the viewer zoom bar steps, clamps and resets', (tester) async {
-    await _openViewer(tester, _png(w: 40, h: 40));
-    expect(find.byKey(const Key('image-zoom-bar')), findsOneWidget);
-    expect(find.text('100%'), findsOneWidget);
-
-    // Zooming out is disabled only at the floor, so it works from 100%.
-    await tester.tap(find.byKey(const Key('image-zoom-out')));
-    await tester.pumpAndSettle();
-    expect(find.text('80%'), findsOneWidget);
-
-    // In twice: 80 → 100 → 125.
-    await tester.tap(find.byKey(const Key('image-zoom-in')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('image-zoom-in')));
-    await tester.pumpAndSettle();
-    expect(find.text('125%'), findsOneWidget);
-
-    // Tapping the readout snaps back to 100% — the fast way out of a
-    // deep zoom.
-    await tester.tap(find.byKey(const Key('image-zoom-reset')));
-    await tester.pumpAndSettle();
-    expect(find.text('100%'), findsOneWidget);
-  });
-
-  testWidgets('the zoom bar disables its buttons at the limits', (
+  testWidgets('swiping down closes the viewer; a short drag springs back', (
     tester,
   ) async {
-    await _openViewer(tester, _png(w: 40, h: 40));
-    // Walk to the ceiling; the step is multiplicative so this terminates well
-    // before the loop bound.
-    for (var i = 0; i < 12; i++) {
-      final btn = tester.widget<IconButton>(
-        find.byKey(const Key('image-zoom-in')),
-      );
-      if (btn.onPressed == null) break;
-      await tester.tap(find.byKey(const Key('image-zoom-in')));
+    await _openViewer(tester, _png(w: 400, h: 400));
+    final page = find.byKey(const Key('image-viewer-0'));
+
+    await tester.timedDrag(
+      page,
+      const Offset(0, 80),
+      const Duration(milliseconds: 600),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(ImageViewerPage), findsOneWidget);
+    expect(
+      tester.getCenter(page).dy,
+      closeTo(300, 1),
+      reason: 'the picture settles back where it was',
+    );
+
+    await tester.drag(page, const Offset(0, 260));
+    await tester.pumpAndSettle();
+    expect(find.byType(ImageViewerPage), findsNothing);
+  });
+
+  testWidgets('double-tap zooms in about the tap and back out; zoomed '
+      'pictures pan instead of paging', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () => ImageViewerPage.show(context, [
+              _png(w: 40, h: 40),
+              _png(w: 40, h: 40),
+            ], 0),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(find.text('1/2'), findsOneWidget);
+
+    double scale() => tester
+        .widget<InteractiveViewer>(find.byKey(const Key('image-viewer-0')))
+        .transformationController!
+        .value
+        .getMaxScaleOnAxis();
+
+    Future<void> doubleTap() async {
+      await tester.tapAt(const Offset(200, 300));
+      await tester.pump(const Duration(milliseconds: 60));
+      await tester.tapAt(const Offset(200, 300));
       await tester.pumpAndSettle();
     }
-    expect(find.text('600%'), findsOneWidget);
-    expect(
-      tester
-          .widget<IconButton>(find.byKey(const Key('image-zoom-in')))
-          .onPressed,
-      isNull,
-      reason: 'at max zoom the + button must say so, not silently no-op',
+
+    await doubleTap();
+    expect(scale(), closeTo(2.5, 0.01));
+
+    // A sideways drag now moves the picture, not to the next one.
+    await tester.drag(
+      find.byKey(const Key('image-viewer-0')),
+      const Offset(-300, 0),
     );
+    await tester.pumpAndSettle();
+    expect(find.text('1/2'), findsOneWidget);
+
+    await doubleTap();
+    expect(scale(), closeTo(1, 0.01));
+
+    await tester.drag(
+      find.byKey(const Key('image-viewer-0')),
+      const Offset(-500, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('2/2'), findsOneWidget);
+  });
+
+  testWidgets('arrow keys page and Escape closes', (tester) async {
+    await tester.pumpWidget(
+      _wrap(
+        Builder(
+          builder: (context) => ElevatedButton(
+            onPressed: () => ImageViewerPage.show(context, [_png(), _png()], 0),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
+    await tester.pumpAndSettle();
+    expect(find.text('2/2'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(find.text('1/2'), findsOneWidget);
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
+    expect(find.byType(ImageViewerPage), findsNothing);
+  });
+
+  testWidgets('a thumbnail flies into the viewer and back', (tester) async {
+    final images = resolveImageUrls([_dataUrl()]);
+    await tester.pumpWidget(_wrap(MessageImagesView(images: images)));
+    await tester.tap(find.byKey(const Key('msg-image-0')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    // Mid-flight, the picture is in the overlay between the two places.
+    expect(find.byType(Hero), findsNWidgets(2));
+    await tester.pumpAndSettle();
+    expect(find.byType(ImageViewerPage), findsOneWidget);
+    await tester.tap(find.byKey(const Key('image-viewer-close')));
+    await tester.pumpAndSettle();
+    expect(find.byType(ImageViewerPage), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  group('desktop zoom bar', () {
+    final desktop = TargetPlatformVariant.only(TargetPlatform.linux);
+
+    testWidgets('steps, clamps and resets', variant: desktop, (tester) async {
+      await _openViewer(tester, _png(w: 40, h: 40));
+      expect(find.byKey(const Key('image-zoom-bar')), findsOneWidget);
+      expect(find.text('100%'), findsOneWidget);
+
+      // Zooming out is disabled only at the floor, so it works from 100%.
+      await tester.tap(find.byKey(const Key('image-zoom-out')));
+      await tester.pumpAndSettle();
+      expect(find.text('80%'), findsOneWidget);
+
+      // In twice: 80 → 100 → 125.
+      await tester.tap(find.byKey(const Key('image-zoom-in')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('image-zoom-in')));
+      await tester.pumpAndSettle();
+      expect(find.text('125%'), findsOneWidget);
+
+      // Tapping the readout snaps back to 100% — the fast way out of a
+      // deep zoom.
+      await tester.tap(find.byKey(const Key('image-zoom-reset')));
+      await tester.pumpAndSettle();
+      expect(find.text('100%'), findsOneWidget);
+    });
+
+    testWidgets('disables its buttons at the limits', variant: desktop, (
+      tester,
+    ) async {
+      await _openViewer(tester, _png(w: 40, h: 40));
+      // Walk to the ceiling; the step is multiplicative so this terminates
+      // well before the loop bound.
+      for (var i = 0; i < 12; i++) {
+        final btn = tester.widget<IconButton>(
+          find.byKey(const Key('image-zoom-in')),
+        );
+        if (btn.onPressed == null) break;
+        await tester.tap(find.byKey(const Key('image-zoom-in')));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('600%'), findsOneWidget);
+      expect(
+        tester
+            .widget<IconButton>(find.byKey(const Key('image-zoom-in')))
+            .onPressed,
+        isNull,
+        reason: 'at max zoom the + button must say so, not silently no-op',
+      );
+    });
   });
 
   testWidgets('thumbnail reveals a save button on hover (desktop)', (

@@ -127,6 +127,12 @@ class _GroupedActivityCardState extends State<GroupedActivityCard> {
             ),
           ),
         ),
+        // Collapsed, the run still shows what it looked at.
+        if (!_expanded)
+          StepImageStrip(
+            items: widget.group.items,
+            padding: const EdgeInsets.only(top: 3, bottom: 4),
+          ),
         if (_expanded)
           Padding(
             padding: const EdgeInsets.only(left: 14, top: 1, bottom: 2),
@@ -147,25 +153,18 @@ class _GroupedActivityCardState extends State<GroupedActivityCard> {
   }
 }
 
-/// A collapsible card for a tool / activity item (web search, command, file
-/// edit, MCP/skill call, reasoning, …) so the user can see — and expand — what
-/// the agent is doing, like Codex / Gemini.
-class ActivityCard extends StatefulWidget {
+/// A card for a tool / activity item (web search, command, file edit,
+/// MCP/skill call, reasoning, …): one line saying what the agent did, the
+/// pictures the step involved as thumbnails, and a tap away from its full
+/// input and output in a sheet ([showStepDetails]).
+class ActivityCard extends StatelessWidget {
   const ActivityCard({super.key, required this.item});
   final TranscriptItem item;
-
-  @override
-  State<ActivityCard> createState() => _ActivityCardState();
-}
-
-class _ActivityCardState extends State<ActivityCard> {
-  bool _expanded = false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final scheme = Theme.of(context).colorScheme;
-    final item = widget.item;
     final meta = activityMeta(item.type, l10n);
     final muted = scheme.onSurfaceVariant;
     final title = item.title.trim();
@@ -182,12 +181,11 @@ class _ActivityCardState extends State<ActivityCard> {
               .split('\n')
               .firstWhere((s) => s.trim().isNotEmpty, orElse: () => '');
     final value = prose ? markdownPlainPreview(rawValue) : rawValue;
-    // Expandable when there's detail or the value is long enough to truncate.
-    final expandable = detail.isNotEmpty || value.length > 56;
-    final body = [
-      if (title.isNotEmpty) title,
-      if (detail.isNotEmpty) detail,
-    ].join('\n\n');
+    final images = stepImages(item);
+    // Worth opening when there's detail, a value too long for its line, or a
+    // picture to see larger.
+    final openable =
+        detail.isNotEmpty || value.length > 56 || images.isNotEmpty;
 
     // One idiom on every width: a soft card per step, its icon tinted by the
     // kind of work. (Desktop used to hang steps off a left rail; next to the
@@ -201,10 +199,9 @@ class _ActivityCardState extends State<ActivityCard> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           InkWell(
+            key: ValueKey('step-open-${item.id}'),
             mouseCursor: clickable,
-            onTap: expandable
-                ? () => setState(() => _expanded = !_expanded)
-                : null,
+            onTap: openable ? () => showStepDetails(context, item) : null,
             child: Padding(
               padding: EdgeInsets.symmetric(
                 horizontal: 12,
@@ -253,9 +250,9 @@ class _ActivityCardState extends State<ActivityCard> {
                         color: muted,
                       ),
                     )
-                  else if (expandable)
+                  else if (openable)
                     Icon(
-                      _expanded ? AppIcons.expand_less : AppIcons.expand_more,
+                      AppIcons.chevron_right,
                       size: 18,
                       color: muted.withValues(alpha: 0.7),
                     ),
@@ -263,24 +260,10 @@ class _ActivityCardState extends State<ActivityCard> {
               ),
             ),
           ),
-          if (_expanded && body.isNotEmpty && !prose)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
-              child: StepBody(item: item),
-            ),
-          if (_expanded && body.isNotEmpty && prose)
-            Container(
-              width: double.infinity,
-              margin: const EdgeInsets.fromLTRB(10, 0, 10, 10),
-              padding: const EdgeInsets.all(11),
-              constraints: const BoxConstraints(maxHeight: 320),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                color: scheme.surfaceContainer.withValues(alpha: 0.6),
-              ),
-              child: SingleChildScrollView(
-                child: MarkdownView(data: body, muted: true),
-              ),
+          if (images.isNotEmpty)
+            StepImageStrip(
+              items: [item],
+              padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
             ),
         ],
       ),

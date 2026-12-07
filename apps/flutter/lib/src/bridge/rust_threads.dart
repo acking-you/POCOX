@@ -232,6 +232,14 @@ mixin _RustThreads implements BridgeApi {
   }
 
   @override
+  Future<String> appSideChatStart(String serviceKey, String threadId) =>
+      frb.appSideChatStart(serviceKey: serviceKey, threadId: threadId);
+
+  @override
+  Future<void> appSideChatClose(String serviceKey, String threadId) =>
+      frb.appSideChatClose(serviceKey: serviceKey, threadId: threadId);
+
+  @override
   Future<void> appThreadResume(String serviceKey, String threadId) =>
       frb.appThreadResume(serviceKey: serviceKey, threadId: threadId);
 

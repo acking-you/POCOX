@@ -322,6 +322,9 @@ void _registerWork() {
   testWidgets('Extended thread-item types keep distinct activity visuals', (
     t,
   ) async {
+    // Tall enough for both folds: the viewed image adds its thumbnail.
+    await t.binding.setSurfaceSize(const Size(800, 1200));
+    addTearDown(() => t.binding.setSurfaceSize(null));
     final api = FakeBridgeApi(
       config: const ConfigInfo(relay: 'lb7666.top:7666', hasKey: true),
     );
@@ -379,6 +382,9 @@ void _registerWork() {
     }
     expect(find.byIcon(AppIcons.groups_outlined), findsOneWidget);
     expect(find.byIcon(AppIcons.image_search_outlined), findsOneWidget);
+    // The viewed image is a thumbnail of its own, here one the host could not
+    // read, offering a retry under its name.
+    expect(find.text('screen.png'), findsOneWidget);
   });
 
   testWidgets('Camel-case outputDelta keeps a command visibly running', (

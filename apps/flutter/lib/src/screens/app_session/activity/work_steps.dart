@@ -189,6 +189,8 @@ class _TurnWorkCardState extends State<TurnWorkCard> {
             ),
           ),
         ),
+        // Folded away, the work still shows the pictures it looked at.
+        if (!_expanded) StepImageStrip(items: widget.work.items),
         _workExpansion(
           animate:
               widget.work.items.length <= 40 &&

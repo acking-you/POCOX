@@ -14,7 +14,7 @@ use super::history_cache::invalidate_history;
 use super::items::{buffer_item, map_event};
 use super::live::LiveTranscript;
 use super::turns::{track_active_turn, track_pending_approval};
-use super::{history_cache, lifecycle, sessions, AppEvent, Session, SessionOwner};
+use super::{history_cache, lifecycle, sessions, side, AppEvent, Session, SessionOwner};
 use crate::engine::connect_stage::{self, ConnectStage};
 use crate::engine::service_connection::Target;
 use crate::engine::{runtime, transport};
@@ -110,6 +110,8 @@ fn establish_owned(
     let config_for_forwarder = Arc::clone(&runtime_config);
     let pagination = Arc::new(Mutex::new(HashMap::new()));
     let pagination_for_forwarder = Arc::clone(&pagination);
+    let side_chats = side::SideChats::default();
+    let side_chats_for_forwarder = Arc::clone(&side_chats);
     let checkpoint_service = service_key.clone();
     let checkpoint_owner = crate::engine::session_cache::namespace(&service_key).ok();
     let forwarder = runtime::runtime().spawn(async move {
@@ -126,6 +128,26 @@ fn establish_owned(
             // Remember a permissions request's grant so its protocol-specific
             // response can be built when the user answers.
             track_pending_approval(&approvals_for_forwarder, &inbound);
+            // A side chat lives only in its sheet: nothing it says is buffered
+            // for a re-open or checkpointed to this controller's disk.
+            let thread = inbound
+                .params
+                .as_ref()
+                .and_then(|p| p.get("threadId"))
+                .and_then(Value::as_str);
+            let side = thread.and_then(|t| side::side_chat(&side_chats_for_forwarder, t));
+            if let (Some(thread), Some(state)) = (thread, side) {
+                if state == side::SideChat::Closed {
+                    // A turn that started as it closed must not pin the
+                    // connection as running.
+                    turns_for_forwarder
+                        .lock()
+                        .expect("active turns poisoned")
+                        .remove(thread);
+                }
+                let _ = forward_tx.send(map_event(inbound));
+                continue;
+            }
             // Buffer item snapshots so a re-opened conversation can restore an
             // in-progress turn's items even though the broadcast below is
             // dropped while no UI is attached.
@@ -210,6 +232,7 @@ fn establish_owned(
         pending_approvals,
         transcript,
         pagination,
+        side_chats,
     });
     Ok(())
 }

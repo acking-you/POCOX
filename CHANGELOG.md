@@ -9,6 +9,23 @@ breaking change goes.
 
 ## Unreleased
 
+- **Pictures in steps, a better viewer, step sheets and side chats.**
+  - A step that read, viewed or returned an image shows it as a thumbnail, and a
+    folded turn shows its steps' pictures under its header. Codex MCP and dynamic
+    tools' images arrive as pictures instead of base64 in the step's text.
+  - The image viewer grows out of the thumbnail you tapped: swipe between images,
+    pinch or double-tap to zoom (a zoomed picture pans instead of paging), swipe
+    down to close. On touch a tap hides the controls; on desktop a click still
+    closes, and the zoom bar, arrow keys and Escape work there.
+  - Tapping a step opens its full input and output in a bottom sheet (a dialog on
+    a wide window) that keeps following a running step, instead of expanding in
+    place.
+  - **Side chats** for Codex conversations: pull up past the end of the
+    conversation and let go (with a haptic tap), or pick **Open a side chat** in the
+    conversation menu, to ask a quick question in a sheet. It is a temporary,
+    read-only fork that never asks for approval, is never saved and leaves the
+    conversation untouched; closing it ends it.
+    ([side chats](docs/session-fork.md#side-chats))
 - **Sign in with a pairing code.** No GitHub account needed: every device has one
   long-lived code, and devices linked by their codes count as one user.
   ([usage](docs/usage.md#1-sign-in-with-a-pairing-code), [CLI](docs/cli.md#pairing-codes),

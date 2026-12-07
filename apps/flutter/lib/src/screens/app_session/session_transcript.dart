@@ -37,6 +37,33 @@ extension _SessionTranscript on _AppSessionState {
     return _tryRead(() => api.metaReadFile(widget.serviceKey, path));
   }
 
+  /// The scopes the whole session view reads: links to the conversation's
+  /// files, the provider's transcript features, and what rows share with the
+  /// sheets and viewers they open.
+  Widget _sessionScopes(Widget child) => SessionFileLinks(
+    api: ref.read(bridgeApiProvider),
+    serviceKey: widget.serviceKey,
+    threadId: _threadId,
+    cwd: _cwd,
+    child: SessionFeatureScope(
+      guardianReviews: _caps.guardian,
+      onReviewChange: _openChangeInReview,
+      child: TranscriptContext(
+        hostImageLoader: _rowShare.loader,
+        imageCacheScope: '${widget.serviceKey}:$_threadId',
+        changes: _rowShare.changes,
+        itemById: _rowShare.itemById,
+        child: child,
+      ),
+    ),
+  );
+
+  /// The row with [id] as the transcript holds it now, if it still does.
+  TranscriptItem? _transcriptItem(String id) => switch (_itemIndex[id]) {
+    final index? when index < _items.length => _items[index],
+    _ => null,
+  };
+
   /// Run a host read, mapping every refusal — outside the roots, unreferenced,
   /// route missing on an older host, file gone — to null, plus the two byte
   /// counts that aren't worth drawing.
@@ -127,7 +154,7 @@ extension _SessionTranscript on _AppSessionState {
       key: _rowKey(row),
       item: item,
       errorActions: item.type == 'modelError' ? _modelErrorActions(item) : null,
-      hostImageLoader: _loadHostImage,
+      hostImageLoader: _rowShare.loader,
       imageCacheScope: '${widget.serviceKey}:$_threadId',
       onEdit: _externalWriterMode || _historySyncing || _showingCachedHistory
           ? null
@@ -270,6 +297,7 @@ extension _SessionTranscript on _AppSessionState {
   /// the end, and an overscroll past either edge asking for more history.
   bool _onTranscriptScroll(ScrollNotification event) {
     if (event.depth != 0) return false;
+    _trackSidePull(event);
     if ((event is UserScrollNotification &&
             event.direction != ScrollDirection.idle) ||
         (event is ScrollUpdateNotification && event.dragDetails != null) ||
@@ -392,7 +420,18 @@ extension _SessionTranscript on _AppSessionState {
           // follows again on its own.
           behavior: HitTestBehavior.translucent,
           onPointerDown: (_) => _scroll.stickToEnd = false,
+          // Letting go of a pull past the end opens a side chat.
+          onPointerUp: (_) => _releaseSidePull(),
+          onPointerCancel: (_) => _sidePull.distance.value = 0,
           child: SelectionArea(child: _transcriptList(l10n)),
+        ),
+        _aboveComposer(
+          (overlay) => Positioned(
+            left: 0,
+            right: 0,
+            bottom: overlay + 12,
+            child: _sidePullHint(l10n),
+          ),
         ),
         // Turn navigation. On a window wide enough to leave a gutter this is
         // the tick rail beside the conversation — hover a turn to preview

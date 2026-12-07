@@ -1196,6 +1196,66 @@ abstract class AppLocalizations {
   /// **'Save image'**
   String get imageSave;
 
+  /// No description provided for @imageViewerClose.
+  ///
+  /// In en, this message translates to:
+  /// **'Close image'**
+  String get imageViewerClose;
+
+  /// No description provided for @sideChatTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Side chat'**
+  String get sideChatTitle;
+
+  /// No description provided for @sideChatAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a side chat'**
+  String get sideChatAction;
+
+  /// No description provided for @sideChatSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not saved · the conversation stays as it is'**
+  String get sideChatSubtitle;
+
+  /// No description provided for @sideChatEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask a quick question about this conversation. The agent can look around but changes nothing.'**
+  String get sideChatEmpty;
+
+  /// No description provided for @sideChatInputHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask on the side…'**
+  String get sideChatInputHint;
+
+  /// No description provided for @sideChatStarting.
+  ///
+  /// In en, this message translates to:
+  /// **'Starting a side chat…'**
+  String get sideChatStarting;
+
+  /// No description provided for @sideChatFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t start a side chat: {error}'**
+  String sideChatFailed(String error);
+
+  /// No description provided for @sideChatPull.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull up for a side chat'**
+  String get sideChatPull;
+
+  /// No description provided for @sideChatRelease.
+  ///
+  /// In en, this message translates to:
+  /// **'Release for a side chat'**
+  String get sideChatRelease;
+
   /// No description provided for @previewImage.
   ///
   /// In en, this message translates to:

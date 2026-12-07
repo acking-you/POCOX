@@ -29,6 +29,7 @@ import 'package:pocox/src/screens/local_sessions_screen.dart'
 import 'package:pocox/src/screens/app_session/generated_image_card.dart';
 import 'package:pocox/src/screens/app_session/model_feedback.dart';
 import 'package:pocox/src/screens/app_session/message_actions.dart';
+import 'package:pocox/src/screens/app_session/transcript_context.dart';
 import 'package:pocox/src/screens/app_session/transcript_model.dart';
 import 'package:pocox/src/theme.dart';
 import 'package:pocox/src/tools/builtin_tools.dart';
@@ -527,30 +528,37 @@ class _LocalSessionViewState extends ConsumerState<LocalSessionViewScreen>
     // ~820px so a wide desktop window doesn't stretch bubbles/markdown
     // edge-to-edge. Stable per-row keys let the sliver track measured heights
     // across the 3s transcript refreshes.
-    return SelectionArea(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          final side = (constraints.maxWidth - _readingWidth) / 2;
-          final pad = side < 12 ? 12.0 : side;
-          return SuperListView.builder(
-            key: const ValueKey('view-transcript'),
-            controller: _scroll,
-            padding: EdgeInsets.fromLTRB(pad, 12, pad, 12),
-            itemCount: _items.length,
-            itemBuilder: (context, i) => _TranscriptRow(
-              key: ValueKey(_items[i].id),
-              item: _items[i],
-              images: _imagesFor(_items[i]),
-              hostImageLoader: _imageLoader,
-              imageCacheScope: (
-                widget.serviceKey,
-                widget.provider,
-                _native.sourceId,
-                widget.threadId,
+    final imageCacheScope = (
+      widget.serviceKey,
+      widget.provider,
+      _native.sourceId,
+      widget.threadId,
+    );
+    // Step thumbnails and the sheets they open read host images the same way
+    // a message does.
+    return TranscriptContext(
+      hostImageLoader: _imageLoader,
+      imageCacheScope: imageCacheScope,
+      child: SelectionArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final side = (constraints.maxWidth - _readingWidth) / 2;
+            final pad = side < 12 ? 12.0 : side;
+            return SuperListView.builder(
+              key: const ValueKey('view-transcript'),
+              controller: _scroll,
+              padding: EdgeInsets.fromLTRB(pad, 12, pad, 12),
+              itemCount: _items.length,
+              itemBuilder: (context, i) => _TranscriptRow(
+                key: ValueKey(_items[i].id),
+                item: _items[i],
+                images: _imagesFor(_items[i]),
+                hostImageLoader: _imageLoader,
+                imageCacheScope: imageCacheScope,
               ),
-            ),
-          );
-        },
+            );
+          },
+        ),
       ),
     );
   }

@@ -307,7 +307,7 @@ void _registerAttachments() {
       expect(find.text('2/2'), findsOneWidget);
 
       // Closing returns to the composer with the attachments still staged.
-      await t.tapAt(const Offset(40, 700));
+      await t.tap(find.byKey(const Key('image-viewer-close')));
       await t.pumpAndSettle();
       expect(find.byType(ImageViewerPage), findsNothing);
       expect(find.byKey(const Key('attachment-0')), findsOneWidget);
