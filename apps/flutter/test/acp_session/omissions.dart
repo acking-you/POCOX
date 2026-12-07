@@ -34,8 +34,12 @@ void _registerOmissions() {
     await frames(t);
     // The notice and both tools are in the turn's steps.
     await openTurnWork(t);
+    Finder named(String id) => find.descendant(
+      of: find.byKey(ValueKey('steps-row-$id')),
+      matching: find.textContaining('Tool $id', findRichText: true),
+    );
     expect(find.byType(ContentOmittedNotice), findsOneWidget);
-    expect(find.text('Tool tool:x:omitted'), findsOneWidget);
+    expect(named('tool:x:omitted'), findsOneWidget);
     // The replacement diff fits: the bridge re-sends the notice empty, and
     // the open sheet follows.
     api.pushEvent(acp, item('#omitted:tool:x', 'contentOmitted', ''));
@@ -44,8 +48,8 @@ void _registerOmissions() {
     // With the notice removed, the now-adjacent tools are one turn's steps,
     // in order.
     expect(stepRows(t), ['tool:x', 'tool:x:omitted']);
-    expect(find.text('Tool tool:x'), findsOneWidget);
-    expect(find.text('Tool tool:x:omitted'), findsOneWidget);
+    expect(named('tool:x'), findsOneWidget);
+    expect(named('tool:x:omitted'), findsOneWidget);
     await t.pumpWidget(const SizedBox.shrink());
   });
 

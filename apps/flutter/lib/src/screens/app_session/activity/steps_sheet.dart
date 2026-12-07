@@ -178,6 +178,7 @@ class _TurnStepsState extends State<TurnSteps> {
                 key: ValueKey('steps-row-${item.id}'),
                 item: item,
                 open: _open.contains(item.id),
+                first: i == 0 || !isStep(i - 1),
                 last: !isStep(i + 1),
                 onToggle: () => _toggle(item.id),
               );
@@ -197,6 +198,7 @@ class _TimelineStep extends StatelessWidget {
     super.key,
     required this.item,
     required this.open,
+    required this.first,
     required this.last,
     required this.onToggle,
   });
@@ -205,6 +207,9 @@ class _TimelineStep extends StatelessWidget {
 
   /// Whether it shows its full input and output.
   final bool open;
+
+  /// Whether no step comes before it on the timeline.
+  final bool first;
 
   /// Whether no step follows it on the timeline.
   final bool last;
@@ -232,18 +237,23 @@ class _TimelineStep extends StatelessWidget {
             child: StepImageStrip(items: [item]),
           )
         : const SizedBox(width: double.infinity);
+    // The line joining this step's icon to its neighbours': above the icon
+    // from the row's top, below it to the row's bottom, whatever opened
+    // under it.
+    Widget line({required double top, double? height}) => Positioned(
+      left: 13.4,
+      top: top,
+      height: height,
+      bottom: height == null ? 0 : null,
+      child: SizedBox(
+        width: 1.2,
+        child: ColoredBox(color: muted.withValues(alpha: 0.3)),
+      ),
+    );
     return Stack(
       children: [
-        if (!last)
-          Positioned(
-            left: 13.4,
-            top: 34,
-            bottom: 0,
-            child: SizedBox(
-              width: 1.2,
-              child: ColoredBox(color: scheme.outlineVariant),
-            ),
-          ),
+        if (!first) line(top: 0, height: 7),
+        if (!last) line(top: 31),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
