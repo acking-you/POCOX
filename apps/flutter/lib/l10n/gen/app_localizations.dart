@@ -1202,6 +1202,42 @@ abstract class AppLocalizations {
   /// **'Close image'**
   String get imageViewerClose;
 
+  /// No description provided for @codeViewerOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Open full screen'**
+  String get codeViewerOpen;
+
+  /// No description provided for @codeViewerWrap.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrap lines'**
+  String get codeViewerWrap;
+
+  /// No description provided for @codeViewerLines.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 line} other{{count} lines}}'**
+  String codeViewerLines(int count);
+
+  /// No description provided for @codeViewerSmaller.
+  ///
+  /// In en, this message translates to:
+  /// **'Smaller text'**
+  String get codeViewerSmaller;
+
+  /// No description provided for @codeViewerLarger.
+  ///
+  /// In en, this message translates to:
+  /// **'Larger text'**
+  String get codeViewerLarger;
+
+  /// No description provided for @codeViewerResetSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset text size'**
+  String get codeViewerResetSize;
+
   /// No description provided for @sideChatTitle.
   ///
   /// In en, this message translates to:

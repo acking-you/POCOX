@@ -475,6 +475,32 @@ for Flutter diagnostics. Native console lifetime tests live in
     to fit. On touch a tap shows or hides the controls.
   - On desktop a click closes, the wheel zooms about the pointer, and the
     zoom bar, page arrows and keys (arrows, Escape, `+`, `-`, `0`) stand in.
+- Every `CodeBlock` (`widgets/code_block.dart`: a reply's fence, a step's
+  command, output and fields) and the file preview has an expand button
+  beside copy that opens the code viewer (`widgets/code_viewer.dart`):
+  - It is a page on the code's own surface (`codeSurface`) under the app's
+    title bar. The bar has close, the block's label or file name over its
+    grammar and line count, a wrap toggle and copy, and on desktop
+    −/percentage/+ for the text size.
+  - Lines are laid out one at a time in a `ListView` (a fixed extent when
+    unwrapped). Each is coloured from one parse of the whole source
+    (`HighlightRuns` and `highlightRange` in `code_highlight.dart`). Their
+    numbers sit in a gutter that stays put while the code scrolls sideways
+    and is left out of a selection. A single line has none.
+  - A pinch, a trackpad pinch, Ctrl or ⌘ with the wheel, and the keys size
+    the text about the fingers or pointer. The range is 8–32 px; the system
+    text scale picks 100%. Past a limit it gives like a rubber band and
+    springs back. The pinch is read from raw pointers, so it takes over from
+    a scroll that already won. Scrolling waits until every finger lifts, and
+    nothing flings after. On touch a readout pill says the size and resets
+    it when tapped.
+  - On touch, a pull down past the top lifts the page into a card over the
+    conversation. Let go past 120 px or faster than 800 px/s, it closes;
+    otherwise it springs back. The vertical scroll position hands the pull to
+    the page (`code_viewer_scroll.dart`), so scrolled code first scrolls back
+    to its top.
+  - Keys: Escape closes; arrows, Page Up/Down, Space, Home and End scroll;
+    `+`, `-` and `0` (alone or with Ctrl or ⌘) size the text; Alt+Z wraps.
 - Pulling up past the end on a touch screen, in a drag that began there,
   fills a ring in the space it opens; letting go once it is full opens a side
   chat ([side chats](session-fork.md#side-chats)). So does the conversation

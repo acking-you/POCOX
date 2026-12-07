@@ -9,7 +9,7 @@ breaking change goes.
 
 ## Unreleased
 
-- **Pictures in steps, a better viewer, step sheets and side chats.**
+- **Pictures in steps, better image and code viewers, step sheets and side chats.**
   - A step that read, viewed or returned an image shows it as a thumbnail, and a
     folded turn shows its steps' pictures under its header. Codex MCP and dynamic
     tools' images arrive as pictures instead of base64 in the step's text.
@@ -24,6 +24,11 @@ breaking change goes.
       springs back.
     - On touch a tap hides the controls. On desktop a click still closes, the
       wheel zooms about the pointer, and arrows, the zoom bar and keys work.
+  - Code opens full screen: every code block, a step's command and output, and
+    a file preview have an expand button. The viewer numbers the lines, scrolls
+    long ones sideways under the numbers or wraps them, and copies the whole
+    source. Pinch to size the text (on desktop, Ctrl or ⌘ with the wheel, the
+    size buttons or `+`, `-`, `0`); pull down from the top to close it.
   - A turn's steps no longer expand in the conversation. Tapping its row opens
     them in a resizable sheet: it opens at about half height, drags up to full
     height, and lists the steps as a timeline, each opening in place to its

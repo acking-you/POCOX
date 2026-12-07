@@ -7,6 +7,7 @@ import 'package:pocox/src/desktop_theme.dart';
 import 'package:pocox/src/fonts.dart';
 import 'package:pocox/src/theme.dart';
 import 'package:pocox/src/widgets/app_toast.dart';
+import 'package:pocox/src/widgets/code_viewer.dart';
 import 'package:pocox/src/app_icons.dart';
 
 /// A framed, syntax-highlighted block of code with its language and a copy
@@ -16,6 +17,8 @@ import 'package:pocox/src/app_icons.dart';
 /// Lines never wrap — code read sideways is code; wrapped, it is a different
 /// program — so the body scrolls horizontally. [maxHeight] bounds a long body
 /// with its own vertical scroll; null lays it all out (the caller scrolls).
+/// The header's expand button opens the code full screen
+/// ([CodeViewerPage]), where it can be wrapped and zoomed.
 class CodeBlock extends StatelessWidget {
   /// Shows [code] highlighted as [language] (a fence info string, a file
   /// extension, or empty for plain text).
@@ -108,6 +111,11 @@ class CodeBlock extends StatelessWidget {
                   ),
                 ),
                 ...?trailing,
+                ExpandCodeButton(
+                  code: code,
+                  language: language,
+                  title: label ?? (language.isEmpty ? 'text' : language),
+                ),
                 CopyTextButton(text: code),
                 const SizedBox(width: 4),
               ],
@@ -158,6 +166,28 @@ class _BoundedBodyState extends State<_BoundedBody> {
   );
 }
 
+/// A small icon button for a code header.
+Widget _headerButton(
+  BuildContext context, {
+  Key? key,
+  required IconData icon,
+  required String tooltip,
+  required VoidCallback onPressed,
+}) => IconButton(
+  key: key,
+  icon: Icon(icon, size: 15),
+  iconSize: 15,
+  visualDensity: VisualDensity.compact,
+  style: IconButton.styleFrom(
+    minimumSize: const Size(30, 30),
+    fixedSize: const Size(30, 30),
+    padding: EdgeInsets.zero,
+  ),
+  tooltip: tooltip,
+  color: Theme.of(context).colorScheme.onSurfaceVariant,
+  onPressed: onPressed,
+);
+
 /// Copies [text] and confirms it, without stealing focus.
 class CopyTextButton extends StatelessWidget {
   /// Copies [text] when pressed.
@@ -169,21 +199,48 @@ class CopyTextButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return IconButton(
-      icon: const Icon(AppIcons.content_copy_outlined, size: 15),
-      iconSize: 15,
-      visualDensity: VisualDensity.compact,
-      style: IconButton.styleFrom(
-        minimumSize: const Size(30, 30),
-        fixedSize: const Size(30, 30),
-        padding: EdgeInsets.zero,
-      ),
+    return _headerButton(
+      context,
+      icon: AppIcons.content_copy_outlined,
       tooltip: l10n.copy,
-      color: Theme.of(context).colorScheme.onSurfaceVariant,
       onPressed: () {
         Clipboard.setData(ClipboardData(text: text));
         showToastOk(context, l10n.copied);
       },
     );
   }
+}
+
+/// Opens [code] in the fullscreen [CodeViewerPage].
+class ExpandCodeButton extends StatelessWidget {
+  /// Opens [code], highlighted as [language], under [title].
+  const ExpandCodeButton({
+    super.key,
+    required this.code,
+    this.language = '',
+    this.title,
+  });
+
+  /// The source to show.
+  final String code;
+
+  /// Grammar to highlight with.
+  final String language;
+
+  /// The viewer's title.
+  final String? title;
+
+  @override
+  Widget build(BuildContext context) => _headerButton(
+    context,
+    key: const Key('code-block-expand'),
+    icon: AppIcons.open_in_full,
+    tooltip: AppLocalizations.of(context).codeViewerOpen,
+    onPressed: () => CodeViewerPage.show(
+      context,
+      code: code,
+      language: language,
+      title: title,
+    ),
+  );
 }

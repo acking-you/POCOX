@@ -647,6 +647,32 @@ class AppLocalizationsEn extends AppLocalizations {
   String get imageViewerClose => 'Close image';
 
   @override
+  String get codeViewerOpen => 'Open full screen';
+
+  @override
+  String get codeViewerWrap => 'Wrap lines';
+
+  @override
+  String codeViewerLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get codeViewerSmaller => 'Smaller text';
+
+  @override
+  String get codeViewerLarger => 'Larger text';
+
+  @override
+  String get codeViewerResetSize => 'Reset text size';
+
+  @override
   String get sideChatTitle => 'Side chat';
 
   @override

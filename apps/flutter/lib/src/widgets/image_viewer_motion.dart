@@ -1,5 +1,6 @@
 /// The geometry of the image viewer's gestures: where a zoomed picture may
-/// sit, and how it gives past its limits.
+/// sit, and how it gives past its limits (as the code viewer's text size
+/// does).
 library;
 
 import 'dart:math' as math;

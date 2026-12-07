@@ -58,6 +58,62 @@ void main() {
     );
   });
 
+  test('a range is coloured as in the whole, so lines can be laid out one by '
+      'one from one parse', () {
+    const source = 'fn a() {}\n// note\nlet b';
+    // Runs: `fn` keyword, ` a() {}\n` plain, `// note` comment (crossing
+    // nothing), `\nlet` keyword across the break, ` b` plain.
+    final runs = Uint32List.fromList([2, 1, 10, 0, 17, 6, 21, 1, 23, 0]);
+    final whole = highlightCode(
+      code: source,
+      language: 'rust',
+      base: base,
+      brightness: Brightness.light,
+      runs: runs,
+    );
+    Color? colourAt(TextSpan span, int index) {
+      var at = 0;
+      for (final child in span.children!.cast<TextSpan>()) {
+        at += child.text!.length;
+        if (index < at) return child.style!.color;
+      }
+      throw StateError('past the end');
+    }
+
+    var start = 0;
+    for (final line in source.split('\n')) {
+      final span = highlightRange(
+        code: source,
+        start: start,
+        end: start + line.length,
+        runs: runs,
+        base: base,
+        brightness: Brightness.light,
+      );
+      expect(span.toPlainText(), line);
+      for (var i = 0; i < line.length; i++) {
+        expect(
+          colourAt(span, i),
+          colourAt(whole, start + i),
+          reason: 'line "$line" at $i',
+        );
+      }
+      start += line.length + 1;
+    }
+    // Runs of another source leave it plain.
+    expect(
+      highlightRange(
+        code: source,
+        start: 0,
+        end: 2,
+        runs: Uint32List.fromList([5, 1]),
+        base: base,
+        brightness: Brightness.light,
+      ).text,
+      'fn',
+    );
+  });
+
   test('batches deduplicate, release obsolete work and reuse tokens', () async {
     final calls = <List<HighlightSource>>[];
     final service = SyntaxHighlighter(

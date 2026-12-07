@@ -215,6 +215,15 @@
   },
   "imageSave": "Save image",
   "imageViewerClose": "Close image",
+  "codeViewerOpen": "Open full screen",
+  "codeViewerWrap": "Wrap lines",
+  "codeViewerLines": "{count, plural, =1{1 line} other{{count} lines}}",
+  "@codeViewerLines": {
+    "placeholders": { "count": { "type": "int" } }
+  },
+  "codeViewerSmaller": "Smaller text",
+  "codeViewerLarger": "Larger text",
+  "codeViewerResetSize": "Reset text size",
   "sideChatTitle": "Side chat",
   "sideChatAction": "Open a side chat",
   "sideChatSubtitle": "Not saved · the conversation stays as it is",

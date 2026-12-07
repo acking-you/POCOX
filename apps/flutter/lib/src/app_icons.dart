@@ -471,6 +471,9 @@ abstract final class AppIcons {
   /// `open_in_full`.
   static const IconData open_in_full = LucideIcons.maximize2300;
 
+  /// Wrapping long lines in the code viewer.
+  static const IconData wrap_text = LucideIcons.textWrap300;
+
   /// `open_in_new`.
   static const IconData open_in_new = LucideIcons.externalLink300;
 

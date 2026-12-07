@@ -615,6 +615,31 @@ class AppLocalizationsZh extends AppLocalizations {
   String get imageViewerClose => '关闭图片';
 
   @override
+  String get codeViewerOpen => '全屏查看';
+
+  @override
+  String get codeViewerWrap => '自动换行';
+
+  @override
+  String codeViewerLines(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count 行',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get codeViewerSmaller => '缩小文字';
+
+  @override
+  String get codeViewerLarger => '放大文字';
+
+  @override
+  String get codeViewerResetSize => '重置文字大小';
+
+  @override
   String get sideChatTitle => '旁支对话';
 
   @override

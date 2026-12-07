@@ -156,4 +156,25 @@ void main() {
     expect(find.byKey(const Key('file-preview-source')), findsOneWidget);
     expect(find.textContaining('limited preview'), findsOneWidget);
   });
+
+  testWidgets('a file opens full screen under its name, JSON as shown', (
+    t,
+  ) async {
+    await pumpPreview(t, 'data.json', '{"a":1,"b":[true]}');
+    await t.tap(find.byKey(const Key('code-block-expand')));
+    await t.pumpAndSettle();
+    final viewer = find.byKey(const Key('code-viewer'));
+    expect(viewer, findsOneWidget);
+    expect(
+      t.widget<Text>(find.byKey(const Key('code-viewer-title'))).data,
+      'data.json',
+    );
+    expect(
+      find.descendant(
+        of: viewer,
+        matching: find.textContaining('"a": 1', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+  });
 }
