@@ -3181,7 +3181,7 @@ dependencies = [
 
 [[package]]
 name = "pocox-account-proto"
-version = "0.7.7"
+version = "0.8.0"
 dependencies = [
  "base64 0.22.1",
  "pocox-core",
@@ -3194,7 +3194,7 @@ dependencies = [
 
 [[package]]
 name = "pocox-api-proxy"
-version = "0.7.7"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -3216,7 +3216,7 @@ dependencies = [
 
 [[package]]
 name = "pocox-auth"
-version = "0.7.7"
+version = "0.8.0"
 dependencies = [
  "base64 0.22.1",
  "hmac 0.12.1",
@@ -3237,7 +3237,7 @@ dependencies = [
 
 [[package]]
 name = "pocox-backend"
-version = "0.7.7"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3277,7 +3277,7 @@ dependencies = [
 
 [[package]]
 name = "pocox-cli"
-version = "0.7.7"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3314,7 +3314,7 @@ dependencies = [
 
 [[package]]
 name = "pocox-codex"
-version = "0.7.7"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "chrono",
@@ -3342,7 +3342,7 @@ dependencies = [
 
 [[package]]
 name = "pocox-core"
-version = "0.7.7"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -3366,7 +3366,7 @@ dependencies = [
 
 [[package]]
 name = "pocox-host-svc"
-version = "0.7.7"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "async-trait",
@@ -3398,7 +3398,7 @@ dependencies = [
 
 [[package]]
 name = "pocox-pb"
-version = "0.7.7"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "pb-mapper",
@@ -3417,7 +3417,7 @@ dependencies = [
 
 [[package]]
 name = "pocox-store"
-version = "0.7.7"
+version = "0.8.0"
 dependencies = [
  "sqlx",
  "thiserror 2.0.18",
@@ -3428,7 +3428,7 @@ dependencies = [
 
 [[package]]
 name = "pocox-updater"
-version = "0.7.7"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "ring",
@@ -3441,7 +3441,7 @@ dependencies = [
 
 [[package]]
 name = "pocox_bridge"
-version = "0.7.7"
+version = "0.8.0"
 dependencies = [
  "anyhow",
  "async-trait",
