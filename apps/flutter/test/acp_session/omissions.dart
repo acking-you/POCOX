@@ -32,31 +32,18 @@ void _registerOmissions() {
       item('tool:x:omitted', 'dynamicToolCall', '{}', done: false),
     );
     await frames(t);
-    if (find.byType(ContentOmittedNotice).evaluate().isEmpty) {
-      final toggle = find.byKey(const Key('turn-work-toggle'));
-      if (toggle.evaluate().isNotEmpty) {
-        await t.tap(toggle.first);
-        await frames(t);
-      }
-    }
+    // The notice and both tools are in the turn's steps.
+    await openTurnWork(t);
     expect(find.byType(ContentOmittedNotice), findsOneWidget);
     expect(find.text('Tool tool:x:omitted'), findsOneWidget);
-    // The replacement diff fits: the bridge re-sends the notice empty.
+    // The replacement diff fits: the bridge re-sends the notice empty, and
+    // the open sheet follows.
     api.pushEvent(acp, item('#omitted:tool:x', 'contentOmitted', ''));
     await frames(t);
     expect(find.byType(ContentOmittedNotice), findsNothing);
-    // With the notice removed, the now-adjacent tools form a collapsed
-    // activity group. Open it through the same control the reader uses.
-    final group = find.byType(GroupedActivityCard);
-    expect(group, findsOneWidget);
-    expect(
-      t.widget<GroupedActivityCard>(group).group.items.map((item) => item.id),
-      ['tool:x', 'tool:x:omitted'],
-    );
-    final toggle = find.descendant(of: group, matching: find.byType(InkWell));
-    await t.ensureVisible(toggle);
-    await t.tap(toggle);
-    await frames(t);
+    // With the notice removed, the now-adjacent tools are one turn's steps,
+    // in order.
+    expect(stepRows(t), ['tool:x', 'tool:x:omitted']);
     expect(find.text('Tool tool:x'), findsOneWidget);
     expect(find.text('Tool tool:x:omitted'), findsOneWidget);
     await t.pumpWidget(const SizedBox.shrink());
@@ -130,22 +117,9 @@ void _registerOmissions() {
           ),
         );
         await frames(t);
-        final work = find.byKey(const Key('turn-work-toggle'));
-        if (work.evaluate().isNotEmpty) {
-          await t.tap(work.first);
-          await frames(t);
-        }
+        await openTurnWork(t);
         expect(find.byType(ContentOmittedNotice), findsNothing);
-        final group = find.byType(GroupedActivityCard);
-        expect(group, findsOneWidget);
-        expect(
-          t
-              .widget<GroupedActivityCard>(group)
-              .group
-              .items
-              .map((item) => item.id),
-          ['tool:x', 'tool:x:omitted'],
-        );
+        expect(stepRows(t), ['tool:x', 'tool:x:omitted']);
         expect(t.takeException(), isNull);
         await t.pumpWidget(const SizedBox.shrink());
       },

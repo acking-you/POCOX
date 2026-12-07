@@ -2230,26 +2230,6 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String stepRange(int first, int last, int total) {
-    return '步骤 $first–$last / $total';
-  }
-
-  @override
-  String get previousSteps => '上一段步骤';
-
-  @override
-  String get nextSteps => '下一段步骤';
-
-  @override
-  String get latestSteps => '最新步骤';
-
-  @override
-  String get jumpToStep => '跳到步骤';
-
-  @override
-  String get stepNumber => '步骤编号';
-
-  @override
   String get noMatchingTurns => '没有匹配的轮次';
 
   @override

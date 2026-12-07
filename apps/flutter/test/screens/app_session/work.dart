@@ -3,6 +3,12 @@ part of '../app_session_test.dart';
 /// A turn's work: folded activity, tool cards, plans, file changes and
 /// compactions.
 void _registerWork() {
+  /// [text] in the open steps sheet, wherever a line of it says so.
+  Finder inSteps(String text) => find.descendant(
+    of: find.byKey(const Key('turn-steps')),
+    matching: find.textContaining(text, findRichText: true),
+  );
+
   group("a turn's work folds behind one row", () {
     /// Mount a thread whose history is one turn: a question, [work] items, and
     /// an answer — the shape a real turn arrives in.
@@ -122,34 +128,63 @@ void _registerWork() {
       expect(find.textContaining('4'), findsWidgets);
     });
 
-    testWidgets('expanding reveals the work, grouped by type', (t) async {
-      // Two levels: the turn opens to sub-runs, and a sub-run opens to its calls.
+    testWidgets('opening it lists every step, in order, in a sheet', (t) async {
       await openThread(t, work: alternating);
       await openTurnWork(t);
 
-      // The two commands are adjacent in neither position, so they stay separate
-      // rows; each type is present with its own label.
-      expect(find.text('pwsh -Command x'), findsOneWidget);
-      expect(find.text('taskbar'), findsOneWidget);
+      expect(find.byKey(const Key('turn-steps')), findsOneWidget);
+      // The turn as it happened: nothing grouped, nothing reordered.
+      expect(stepRows(t), ['c1', 'r1', 'c2', 's1']);
+      expect(inSteps('pwsh -Command x'), findsOneWidget);
+      expect(inSteps('taskbar'), findsOneWidget);
+      // Titled as its fold is; the conversation itself opened nothing.
+      expect(inSteps('2:31'), findsOneWidget);
+      expect(
+        find.textContaining('pwsh -Command x', findRichText: true),
+        findsOneWidget,
+      );
+
+      await closeSheet(t);
+      expect(find.byKey(const Key('turn-steps')), findsNothing);
     });
 
-    testWidgets('same-type neighbours stay grouped inside the fold', (t) async {
+    testWidgets('a step opens in place to its input and output', (t) async {
       await openThread(
         t,
         work: const [
-          ThreadItem(id: 'r1', itemType: 'reasoning', title: 'first', text: ''),
           ThreadItem(
-            id: 'r2',
-            itemType: 'reasoning',
-            title: 'second',
-            text: '',
+            id: 'c1',
+            itemType: 'commandExecution',
+            title: 'cargo test',
+            text: 'test result: ok',
           ),
+          ThreadItem(id: 'r1', itemType: 'reasoning', title: 'short', text: ''),
         ],
       );
       await openTurnWork(t);
-      // "思考 ×2", not two loose rows — the inner level survives.
-      expect(find.text('思考 ×2'), findsOneWidget);
-      expect(find.text('first'), findsNothing);
+      final output = find.byKey(const Key('step-output'));
+      expect(output, findsNothing);
+
+      await t.tap(find.byKey(const ValueKey('steps-open-c1')));
+      await t.pumpAndSettle();
+      expect(
+        find.descendant(
+          of: find.byKey(const ValueKey('steps-row-c1')),
+          matching: output,
+        ),
+        findsOneWidget,
+      );
+      // In the same sheet: a step does not stack a sheet of its own.
+      expect(find.byKey(const Key('step-details')), findsNothing);
+
+      await t.tap(find.byKey(const ValueKey('steps-open-c1')));
+      await t.pumpAndSettle();
+      expect(output, findsNothing);
+      // A step that says everything on its line has nothing to open.
+      final short = t.widget<InkWell>(
+        find.byKey(const ValueKey('steps-open-r1')),
+      );
+      expect(short.onTap, isNull);
     });
 
     testWidgets('one turn is ONE row, however it was interleaved', (t) async {
@@ -198,18 +233,15 @@ void _registerWork() {
       );
       // Everything in between is inside it, prose and compaction included.
       await openTurnWork(t);
-      expect(find.text('first batch'), findsOneWidget);
-      expect(find.text('second batch'), findsOneWidget);
-      expect(find.text('对话已压缩'), findsOneWidget);
-      expect(
-        find.textContaining('check the other layer', findRichText: true),
-        findsWidgets,
-      );
+      expect(stepRows(t), ['c1', 'c2']);
+      expect(inSteps('first batch'), findsOneWidget);
+      expect(inSteps('second batch'), findsOneWidget);
+      expect(inSteps('对话已压缩'), findsOneWidget);
+      expect(inSteps('check the other layer'), findsWidgets);
     });
 
-    testWidgets('a running turn is already open, and folds when it ends', (
-      t,
-    ) async {
+    testWidgets('a running turn shows the step it is on, and its sheet '
+        'follows the turn', (t) async {
       final api = FakeBridgeApi(
         config: const ConfigInfo(relay: 'lb7666.top:7666', hasKey: true),
       );
@@ -225,43 +257,68 @@ void _registerWork() {
       );
       await t.pumpAndSettle();
 
-      // An in-flight command: visible without anyone opening anything, so the
-      // user can watch the agent work.
+      AppEvent command(String kind, String id, String line) => AppEvent(
+        kind: kind,
+        threadId: 't1',
+        itemId: id,
+        itemType: 'commandExecution',
+        title: line,
+        text: kind == 'item/completed' ? 'done' : '',
+        raw: '{}',
+      );
+
+      // An in-flight command: named under the fold without anyone opening
+      // anything, so the user can watch the agent work.
       api.pushEvent(
         'pcx:lb7666:app:default',
-        const AppEvent(
-          kind: 'item/started',
-          threadId: 't1',
-          itemId: 'c1',
-          itemType: 'commandExecution',
-          title: 'cargo build',
-          text: '',
-          raw: '{}',
-        ),
+        command('item/started', 'c1', 'cargo build'),
       );
       await t.pump(const Duration(milliseconds: 100));
-      expect(find.text('cargo build'), findsOneWidget);
+      final latest = find.byKey(const Key('turn-work-latest'));
+      expect(
+        find.descendant(
+          of: latest,
+          matching: find.textContaining('cargo build', findRichText: true),
+        ),
+        findsOneWidget,
+      );
 
-      // Settling hands control back to the fold, and the work goes away.
+      // The line opens the steps, and a step that starts meanwhile joins them.
+      await t.tap(latest);
+      for (var i = 0; i < 8; i++) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
+      expect(stepRows(t), ['c1']);
       api.pushEvent(
         'pcx:lb7666:app:default',
-        const AppEvent(
-          kind: 'item/completed',
-          threadId: 't1',
-          itemId: 'c1',
-          itemType: 'commandExecution',
-          title: 'cargo build',
-          text: 'done',
-          raw: '{}',
-        ),
+        command('item/started', 'c2', 'cargo test'),
       );
+      await t.pump(const Duration(milliseconds: 100));
+      expect(stepRows(t), ['c1', 'c2']);
+      expect(inSteps('cargo test'), findsOneWidget);
+      await closeSheet(t);
+
+      // Settled, the line goes and the work is the fold alone.
+      api
+        ..pushEvent(
+          'pcx:lb7666:app:default',
+          command('item/completed', 'c1', 'cargo build'),
+        )
+        ..pushEvent(
+          'pcx:lb7666:app:default',
+          command('item/completed', 'c2', 'cargo test'),
+        );
       await t.pumpAndSettle();
-      expect(find.text('cargo build'), findsNothing);
+      expect(latest, findsNothing);
+      expect(
+        find.textContaining('cargo build', findRichText: true),
+        findsNothing,
+      );
       expect(find.byKey(const Key('turn-work-toggle')), findsOneWidget);
     });
   });
 
-  testWidgets('Tool calls render as expandable activity cards', (t) async {
+  testWidgets('Tool calls show as steps that open to their output', (t) async {
     final api = FakeBridgeApi(
       config: const ConfigInfo(relay: 'lb7666.top:7666', hasKey: true),
     );
@@ -294,10 +351,10 @@ void _registerWork() {
     // The turn's work is folded by default; open it to see the calls.
     await openTurnWork(t);
     // Localized label + the query are shown.
-    expect(find.text('联网搜索'), findsOneWidget);
-    expect(find.text('rust async'), findsOneWidget);
+    expect(inSteps('联网搜索'), findsOneWidget);
+    expect(inSteps('rust async'), findsOneWidget);
 
-    // A command with output is expandable.
+    // A command with output arrives while the sheet is open, and opens.
     api.pushEvent(
       'pcx:lb7666:app:default',
       const AppEvent(
@@ -311,12 +368,12 @@ void _registerWork() {
       ),
     );
     await t.pumpAndSettle();
-    expect(find.text('执行命令'), findsOneWidget);
-    // Detail hidden until expanded.
-    expect(find.textContaining('total 0', findRichText: true), findsNothing);
-    await t.tap(find.text('ls -la'));
+    expect(inSteps('执行命令'), findsOneWidget);
+    // Detail hidden until opened.
+    expect(inSteps('total 0'), findsNothing);
+    await t.tap(find.byKey(const ValueKey('steps-open-c1')));
     await t.pumpAndSettle();
-    expect(find.textContaining('total 0', findRichText: true), findsOneWidget);
+    expect(inSteps('total 0'), findsOneWidget);
   });
 
   testWidgets('Extended thread-item types keep distinct activity visuals', (
@@ -366,25 +423,32 @@ void _registerWork() {
       );
     }
     await t.pumpAndSettle();
-    await openTurnWork(t);
 
-    for (final label in [
-      '协作智能体',
-      '子智能体动态',
-      '查看图片',
-      '生成图片',
-      '等待',
-      '钩子提示',
-      '进入审查',
-      '退出审查',
-    ]) {
-      expect(find.text(label), findsOneWidget);
+    // The generated image is output of its own: it stands in the
+    // conversation, and the steps before it and after it are two folds.
+    expect(find.text('生成图片'), findsOneWidget);
+    await openTurnWork(t, index: 0);
+    for (final label in ['协作智能体', '子智能体动态', '查看图片']) {
+      expect(inSteps(label), findsOneWidget, reason: label);
     }
     expect(find.byIcon(AppIcons.groups_outlined), findsOneWidget);
     expect(find.byIcon(AppIcons.image_search_outlined), findsOneWidget);
     // The viewed image is a thumbnail of its own, here one the host could not
-    // read, offering a retry under its name.
-    expect(find.text('screen.png'), findsOneWidget);
+    // read, offering a retry under its name: on its step, as on the fold.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('turn-steps')),
+        matching: find.text('screen.png'),
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('screen.png'), findsNWidgets(2));
+    await closeSheet(t);
+
+    await openTurnWork(t, index: 1);
+    for (final label in ['等待', '钩子提示', '进入审查', '退出审查']) {
+      expect(inSteps(label), findsOneWidget, reason: label);
+    }
   });
 
   testWidgets('Camel-case outputDelta keeps a command visibly running', (
@@ -431,12 +495,13 @@ void _registerWork() {
     );
     await t.pump(const Duration(milliseconds: 100));
     await openTurnWork(t);
-    expect(find.text('cargo test'), findsOneWidget);
-    // Scoped to the card: the turn-work fold above it spins too while the turn
-    // runs, so a bare type count would pass on either one.
+    expect(inSteps('cargo test'), findsOneWidget);
+    // Scoped to the step: the fold and the sheet's title spin too while the
+    // turn runs, so a bare type count would pass on either one.
+    final step = find.byKey(const ValueKey('steps-row-c1'));
     expect(
       find.descendant(
-        of: find.byType(ActivityCard),
+        of: step,
         matching: find.byType(CircularProgressIndicator),
       ),
       findsOneWidget,
@@ -457,7 +522,7 @@ void _registerWork() {
     await t.pumpAndSettle();
     expect(
       find.descendant(
-        of: find.byType(ActivityCard),
+        of: step,
         matching: find.byType(CircularProgressIndicator),
       ),
       findsNothing,
@@ -583,57 +648,6 @@ void _registerWork() {
     expect(find.textContaining('line 198', findRichText: true), findsOneWidget);
     expect(find.textContaining('line 199', findRichText: true), findsNothing);
     expect(find.textContaining('另有 701 行未显示'), findsOneWidget);
-  });
-
-  testWidgets('Consecutive same-type tool calls collapse into one group', (
-    t,
-  ) async {
-    final api = FakeBridgeApi(
-      config: const ConfigInfo(relay: 'lb7666.top:7666', hasKey: true),
-    );
-    await api.appConnect('pcx:lb7666:app:default', 28080);
-    await t.pumpWidget(
-      host(
-        const AppSessionScreen(
-          serviceKey: 'pcx:lb7666:app:default',
-          threadId: 't1',
-        ),
-        api,
-      ),
-    );
-    await t.pumpAndSettle();
-
-    for (final id in ['c1', 'c2', 'c3']) {
-      api.pushEvent(
-        'pcx:lb7666:app:default',
-        AppEvent(
-          kind: 'item/completed',
-          threadId: 't1',
-          itemId: id,
-          itemType: 'commandExecution',
-          title: 'cmd-$id',
-          text: 'out-$id',
-          raw: '{}',
-        ),
-      );
-    }
-    await t.pumpAndSettle();
-
-    // The turn's work folds first, so nothing about the commands is on screen —
-    // not even the group header.
-    expect(find.text('执行命令 ×3'), findsNothing);
-    expect(find.text('cmd-c1'), findsNothing);
-
-    // First level: the turn's work. Reveals the group, still collapsed.
-    await openTurnWork(t);
-    expect(find.text('执行命令 ×3'), findsOneWidget);
-    expect(find.text('cmd-c1'), findsNothing);
-
-    // Second level: the group. Reveals the individual activity cards.
-    await t.tap(find.text('执行命令 ×3'));
-    await t.pumpAndSettle();
-    expect(find.text('cmd-c1'), findsOneWidget);
-    expect(find.text('cmd-c3'), findsOneWidget);
   });
 
   testWidgets('Plan renders as a status-iconed checklist', (t) async {

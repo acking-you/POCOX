@@ -4160,42 +4160,6 @@ abstract class AppLocalizations {
   /// **'Turn {current} of {total}'**
   String turnPosition(int current, int total);
 
-  /// No description provided for @stepRange.
-  ///
-  /// In en, this message translates to:
-  /// **'Steps {first}–{last} of {total}'**
-  String stepRange(int first, int last, int total);
-
-  /// No description provided for @previousSteps.
-  ///
-  /// In en, this message translates to:
-  /// **'Previous steps'**
-  String get previousSteps;
-
-  /// No description provided for @nextSteps.
-  ///
-  /// In en, this message translates to:
-  /// **'Next steps'**
-  String get nextSteps;
-
-  /// No description provided for @latestSteps.
-  ///
-  /// In en, this message translates to:
-  /// **'Latest steps'**
-  String get latestSteps;
-
-  /// No description provided for @jumpToStep.
-  ///
-  /// In en, this message translates to:
-  /// **'Jump to step'**
-  String get jumpToStep;
-
-  /// No description provided for @stepNumber.
-  ///
-  /// In en, this message translates to:
-  /// **'Step number'**
-  String get stepNumber;
-
   /// No description provided for @noMatchingTurns.
   ///
   /// In en, this message translates to:

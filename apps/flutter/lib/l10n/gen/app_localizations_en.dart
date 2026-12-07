@@ -2334,26 +2334,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String stepRange(int first, int last, int total) {
-    return 'Steps $first–$last of $total';
-  }
-
-  @override
-  String get previousSteps => 'Previous steps';
-
-  @override
-  String get nextSteps => 'Next steps';
-
-  @override
-  String get latestSteps => 'Latest steps';
-
-  @override
-  String get jumpToStep => 'Jump to step';
-
-  @override
-  String get stepNumber => 'Step number';
-
-  @override
   String get noMatchingTurns => 'No matching turns';
 
   @override

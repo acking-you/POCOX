@@ -17,9 +17,12 @@ breaking change goes.
     pinch or double-tap to zoom (a zoomed picture pans instead of paging), swipe
     down to close. On touch a tap hides the controls; on desktop a click still
     closes, and the zoom bar, arrow keys and Escape work there.
-  - Tapping a step opens its full input and output in a bottom sheet (a dialog on
-    a wide window) that keeps following a running step, instead of expanding in
-    place.
+  - A turn's steps no longer expand in the conversation. Tapping its row opens
+    them in a resizable sheet: it opens at about half height, drags up to full
+    height, and lists the steps as a timeline, each opening in place to its
+    command and output. It follows a running turn, and while a turn runs its
+    row names the step it is on. A single step elsewhere opens in the same kind
+    of sheet. On a wide window both are a dialog.
   - **Side chats** for Codex conversations: at the end of the conversation,
     keep pulling up until the ring fills and let go (with a haptic tap), or
     pick **Open a side chat** in the conversation menu, to ask a quick

@@ -8,11 +8,11 @@
 /// because a message row can embed an activity card, and not the reverse.
 library;
 
+import 'dart:async';
+
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'approval_review.dart';
 import 'approval_review_card.dart';
-import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:pocox/l10n/gen/app_localizations.dart';
 import 'package:pocox/src/desktop_theme.dart';
@@ -32,7 +32,6 @@ import 'package:pocox/src/widgets/markdown_view.dart';
 import 'package:pocox/src/widgets/message_images.dart';
 import 'package:pocox/src/widgets/status_dots.dart';
 import 'package:pocox/src/app_icons.dart';
-import 'package:pocox/src/widgets/app_dialog.dart';
 import 'package:pocox/src/widgets/glass.dart';
 import 'package:pocox/src/widgets/change_counts.dart';
 
@@ -40,6 +39,7 @@ part 'activity/file_changes.dart';
 part 'activity/notices.dart';
 part 'activity/plans.dart';
 part 'activity/step_details.dart';
+part 'activity/steps_sheet.dart';
 part 'activity/tool_cards.dart';
 part 'activity/work_model.dart';
 part 'activity/work_steps.dart';
@@ -115,86 +115,4 @@ Widget _autoApprovalReview(TranscriptItem item) {
     status: review.status,
     compact: true,
   );
-}
-
-/// Scroll the transcript (the nearest *vertical* scrollable) so [target] is
-/// in view, without moving any horizontal scroller in between — a code block
-/// or table scrolls sideways, and `Scrollable.ensureVisible` would otherwise
-/// drive those too and assert when the target is wider than them.
-void _revealInTranscript(BuildContext target, {double alignment = 0}) {
-  final box = target.findRenderObject();
-  if (box is! RenderBox || !box.attached) return;
-  final position = _transcriptPosition(target);
-  if (position == null) return;
-  final viewport = RenderAbstractViewport.maybeOf(box);
-  if (viewport == null) return;
-  // A target taller than the viewport cannot be "made visible"; align its
-  // top instead, which is where the reader wants to land anyway.
-  final reveal = viewport.getOffsetToReveal(
-    box,
-    box.size.height > position.viewportDimension ? 0 : alignment,
-  );
-  _scrollTranscript(target, position, reveal.offset);
-}
-
-/// Scroll the transcript just far enough that [target]'s bottom edge is on
-/// screen — the newest step of a followed page — and never backwards.
-void _revealBottomInTranscript(BuildContext target, {bool animate = false}) {
-  final position = _transcriptPosition(target);
-  final below = _belowViewport(target);
-  if (position == null || below == null || below <= 0) return;
-  final offset = position.pixels + below;
-  if (animate) {
-    _scrollTranscript(target, position, offset);
-  } else {
-    position.jumpTo(
-      offset.clamp(position.minScrollExtent, position.maxScrollExtent),
-    );
-  }
-}
-
-/// How far [target]'s bottom edge lies below the transcript viewport's bottom
-/// (negative when it is above it), or null when it is not laid out in one.
-double? _belowViewport(BuildContext target) {
-  final box = target.findRenderObject();
-  if (box is! RenderBox || !box.attached || !box.hasSize) return null;
-  final position = _transcriptPosition(target);
-  final viewport = RenderAbstractViewport.maybeOf(box);
-  if (position == null || viewport == null) return null;
-  final bottom = viewport.getOffsetToReveal(box, 1).offset;
-  return bottom - position.pixels;
-}
-
-void _scrollTranscript(
-  BuildContext target,
-  ScrollPosition position,
-  double to,
-) {
-  final offset = to.clamp(position.minScrollExtent, position.maxScrollExtent);
-  final duration = Motion.of(target, Motion.fast);
-  if (duration == Duration.zero) {
-    position.jumpTo(offset);
-  } else {
-    position.animateTo(offset, duration: duration, curve: Motion.move);
-  }
-}
-
-/// The nearest vertical scroll position above [target]: the transcript.
-ScrollPosition? _transcriptPosition(BuildContext target) {
-  ScrollableState? vertical;
-  target.visitAncestorElements((element) {
-    if (element is StatefulElement && element.state is ScrollableState) {
-      final state = element.state as ScrollableState;
-      if (state.axisDirection == AxisDirection.down ||
-          state.axisDirection == AxisDirection.up) {
-        vertical = state;
-        return false;
-      }
-    }
-    return true;
-  });
-  final scrollable = vertical;
-  return scrollable != null && scrollable.position.hasPixels
-      ? scrollable.position
-      : null;
 }

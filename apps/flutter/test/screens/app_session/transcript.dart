@@ -331,9 +331,25 @@ void _registerTranscript() {
     await t.pumpAndSettle();
     await openTurnWork(t);
 
-    // The collapsed peek shows the header with its markup removed.
-    expect(find.text('Planning emulator restart'), findsOneWidget);
-    expect(find.textContaining('**'), findsNothing);
+    // The step's line in the sheet shows the header with its markup removed.
+    final steps = find.byKey(const Key('turn-steps'));
+    expect(
+      find.descendant(
+        of: steps,
+        matching: find.textContaining(
+          'Planning emulator restart',
+          findRichText: true,
+        ),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: steps,
+        matching: find.textContaining('**', findRichText: true),
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('Messages are copyable (copy button puts text on clipboard)', (
@@ -669,8 +685,15 @@ void _registerTranscript() {
     );
     await t.pump();
     await t.pump(const Duration(milliseconds: 100));
-    // In flight, so the turn's work is already open.
-    expect(find.text('正在自动压缩上下文'), findsOneWidget);
+    // In flight: the fold says so under its header, as the conversation's
+    // own notice, without anyone opening it.
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('turn-work-latest')),
+        matching: find.text('正在自动压缩上下文'),
+      ),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('chat-compaction-progress')), findsOneWidget);
 
     api.pushEvent(
@@ -686,7 +709,9 @@ void _registerTranscript() {
       ),
     );
     await t.pumpAndSettle();
-    // Settled, so the work folded away with it. Re-open to see the outcome.
+    // Settled, so the line under the fold goes. Open the steps to see the
+    // outcome.
+    expect(find.byKey(const Key('turn-work-latest')), findsNothing);
     await openTurnWork(t);
     expect(find.text('对话已压缩'), findsOneWidget); // compacted (zh)
     expect(find.byKey(const Key('chat-compaction-progress')), findsNothing);

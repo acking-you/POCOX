@@ -9,9 +9,7 @@ part of '../activity_cards.dart';
 /// the reader wants by default is the answer and how long it took; the work is
 /// there when they ask for it.
 ///
-/// Two levels on purpose: this folds the whole turn's work, and inside it the
-/// same-type sub-runs stay grouped as [ActivityGroup]s, so expanding gives
-/// "思考 ×2" rather than four loose rows.
+/// Its steps open in a sheet ([showTurnSteps]), every one in order.
 class TurnWork {
   /// Groups [items], the activity between two messages, in transcript order.
   TurnWork(this.items, {this.showDuration = true});
@@ -21,21 +19,6 @@ class TurnWork {
 
   /// The activity rows, in transcript order.
   final List<TranscriptItem> items;
-
-  /// Item types that stay individual rows inside the fold even when several sit
-  /// together, because "×N" would misdescribe them:
-  ///
-  /// * `contextCompaction` — an event, not a repeated call. Two compactions mean
-  ///   the context was squeezed twice, not one thing done twice over.
-  /// * `agentMessage` — prose. A "×2" header would hide what it says, which is
-  ///   the one thing about a preamble worth reading.
-  // A review is about the step it follows, so it stays next to that step
-  // rather than merging with other reviews into a "×N" group.
-  static const _neverGrouped = {
-    'contextCompaction',
-    'agentMessage',
-    'autoApprovalReview',
-  };
 
   /// Reviews the model made on the user's behalf in this run, and how many of
   /// them refused — surfaced on the fold header so a denial is not hidden.
@@ -52,33 +35,6 @@ class TurnWork {
     return (total: total, refused: refused);
   }
 
-  /// The sub-runs, same-type neighbours merged — the second level of the fold.
-  ///
-  /// A run of one stays a bare item rather than becoming a group of one, which
-  /// would add a disclosure triangle that reveals a single row.
-  List<Object> get groups {
-    final out = <Object>[];
-    var i = 0;
-    while (i < items.length) {
-      if (_neverGrouped.contains(items[i].type)) {
-        out.add(items[i]);
-        i++;
-        continue;
-      }
-      var j = i + 1;
-      while (j < items.length && items[j].type == items[i].type) {
-        j++;
-      }
-      out.add(
-        j - i >= 2
-            ? ActivityGroup(items[i].type, items.sublist(i, j))
-            : items[i],
-      );
-      i = j;
-    }
-    return out;
-  }
-
   /// Whether any of this work is still arriving.
   bool get streaming => items.any((i) => i.streaming);
 
@@ -90,13 +46,6 @@ class TurnWork {
       : items
             .map((i) => i.turnDurationMs)
             .firstWhere((d) => d != null, orElse: () => null);
-}
-
-/// A run of ≥2 consecutive same-type activity items, collapsed into one row.
-class ActivityGroup {
-  ActivityGroup(this.type, this.items);
-  final String type;
-  final List<TranscriptItem> items;
 }
 
 /// Visual identity for every app-server v2 activity item POCOX exposes.

@@ -20,6 +20,7 @@ class TranscriptContext extends InheritedWidget {
     this.imageCacheScope,
     this.changes,
     this.itemById,
+    this.workFrom,
     required super.child,
   });
 
@@ -37,6 +38,21 @@ class TranscriptContext extends InheritedWidget {
   /// history reload replaces rows, so a sheet asks for its item again.
   final TranscriptItem? Function(String id)? itemById;
 
+  /// The steps of the turn's work that begins with the row with this id, as
+  /// the transcript holds them now, so a sheet of them follows the turn.
+  final List<TranscriptItem>? Function(String firstId)? workFrom;
+
+  /// The same scope over [child]: for a sheet, another route, to provide
+  /// what the rows in it read.
+  TranscriptContext over(Widget child) => TranscriptContext(
+    hostImageLoader: hostImageLoader,
+    imageCacheScope: imageCacheScope,
+    changes: changes,
+    itemById: itemById,
+    workFrom: workFrom,
+    child: child,
+  );
+
   /// The scope of [context], rebuilding it when the scope changes.
   static TranscriptContext? maybeOf(BuildContext context) =>
       context.dependOnInheritedWidgetOfExactType<TranscriptContext>();
@@ -51,7 +67,8 @@ class TranscriptContext extends InheritedWidget {
       hostImageLoader != oldWidget.hostImageLoader ||
       imageCacheScope != oldWidget.imageCacheScope ||
       changes != oldWidget.changes ||
-      itemById != oldWidget.itemById;
+      itemById != oldWidget.itemById ||
+      workFrom != oldWidget.workFrom;
 }
 
 /// The pictures a step involves, in order: what its tool returned (an ACP

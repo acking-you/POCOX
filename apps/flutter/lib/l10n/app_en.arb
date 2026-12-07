@@ -893,25 +893,6 @@
       }
     }
   },
-  "stepRange": "Steps {first}–{last} of {total}",
-  "@stepRange": {
-    "placeholders": {
-      "first": {
-        "type": "int"
-      },
-      "last": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "previousSteps": "Previous steps",
-  "nextSteps": "Next steps",
-  "latestSteps": "Latest steps",
-  "jumpToStep": "Jump to step",
-  "stepNumber": "Step number",
   "noMatchingTurns": "No matching turns",
   "loadingTurn": "Opening turn {number}…",
   "@loadingTurn": {

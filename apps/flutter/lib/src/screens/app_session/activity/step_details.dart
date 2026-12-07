@@ -1,33 +1,80 @@
 part of '../activity_cards.dart';
 
-/// Opens [item]'s full input and output: a bottom sheet on a phone, a dialog
-/// on a wide window.
+/// Opens [item]'s full input and output in a resizable sheet on a phone, a
+/// dialog on a wide window ([showResizableSheet]).
 ///
 /// The sheet follows the step while it streams: it re-reads the row from the
 /// conversation ([TranscriptContext.itemById]) whenever the transcript
 /// changes, so a running command's output keeps arriving in it.
 Future<void> showStepDetails(BuildContext context, TranscriptItem item) {
-  // The sheet is another route, outside the conversation's scope, so it takes
-  // the scope along as it opens.
-  final scope = TranscriptContext.peek(context);
-  return showAdaptivePanel<void>(
+  final scopes = CarriedScopes.of(context);
+  return showResizableSheet<void>(
     context: context,
-    maxWidth: 760,
-    scrollable: false,
-    builder: (_) => StepDetails(item: item, scope: scope),
+    builder: (_, controller) =>
+        StepDetails(item: item, scopes: scopes, controller: controller),
   );
+}
+
+/// The conversation's scopes a row reads, captured where a sheet opens: the
+/// sheet is another route, outside them, so it provides them again.
+class CarriedScopes {
+  /// Captures the scopes around [context].
+  CarriedScopes.of(BuildContext context)
+    : transcript = TranscriptContext.peek(context),
+      features = context.getInheritedWidgetOfExactType<SessionFeatureScope>(),
+      links = context.getInheritedWidgetOfExactType<SessionLinkScope>();
+
+  /// The conversation the rows belong to, when there is one to follow.
+  final TranscriptContext? transcript;
+
+  /// The provider features the rows adapt to.
+  final SessionFeatureScope? features;
+
+  /// Where the rows' links open.
+  final SessionLinkScope? links;
+
+  /// [child] under the captured scopes. An edit opened in review from it
+  /// first closes the sheet [sheet] it is in, which would cover the review.
+  Widget over(BuildContext sheet, Widget child) {
+    var out = transcript?.over(child) ?? child;
+    final features = this.features;
+    if (features != null) {
+      final review = features.onReviewChange;
+      out = SessionFeatureScope(
+        guardianReviews: features.guardianReviews,
+        onReviewChange: review == null
+            ? null
+            : (id) {
+                Navigator.of(sheet).pop();
+                review(id);
+              },
+        child: out,
+      );
+    }
+    final links = this.links;
+    if (links != null) out = SessionLinkScope(open: links.open, child: out);
+    return out;
+  }
 }
 
 /// The body of [showStepDetails].
 class StepDetails extends StatefulWidget {
-  /// Shows [item], kept current through [scope].
-  const StepDetails({super.key, required this.item, this.scope});
+  /// Shows [item], kept current through [scopes].
+  const StepDetails({
+    super.key,
+    required this.item,
+    this.scopes,
+    this.controller,
+  });
 
   /// The step as it was when the sheet opened.
   final TranscriptItem item;
 
-  /// The conversation the step belongs to, when there is one to follow.
-  final TranscriptContext? scope;
+  /// The conversation's scopes, where the step has one.
+  final CarriedScopes? scopes;
+
+  /// The sheet's scroll controller ([showResizableSheet]).
+  final ScrollController? controller;
 
   @override
   State<StepDetails> createState() => _StepDetailsState();
@@ -36,22 +83,24 @@ class StepDetails extends StatefulWidget {
 class _StepDetailsState extends State<StepDetails> {
   late TranscriptItem _item = widget.item;
 
+  TranscriptContext? get _transcript => widget.scopes?.transcript;
+
   @override
   void initState() {
     super.initState();
-    widget.scope?.changes?.addListener(_refresh);
+    _transcript?.changes?.addListener(_refresh);
   }
 
   @override
   void dispose() {
-    widget.scope?.changes?.removeListener(_refresh);
+    _transcript?.changes?.removeListener(_refresh);
     super.dispose();
   }
 
   void _refresh() {
     // A history reload replaces rows; one that no longer exists keeps
     // showing what it last said.
-    final current = widget.scope?.itemById?.call(_item.id) ?? _item;
+    final current = _transcript?.itemById?.call(_item.id) ?? _item;
     if (mounted) setState(() => _item = current);
   }
 
@@ -61,76 +110,84 @@ class _StepDetailsState extends State<StepDetails> {
     final scheme = Theme.of(context).colorScheme;
     final item = _item;
     final meta = activityMeta(item.type, l10n);
-    final tint = activityTint(item.type, scheme);
+    final body = ResizableSheetBody(
+      controller: widget.controller,
+      title: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(meta.icon, size: 18, color: activityTint(item.type, scheme)),
+          const SizedBox(width: 8),
+          Flexible(child: Text(meta.label, overflow: TextOverflow.ellipsis)),
+          if (item.streaming) ...[
+            const SizedBox(width: 10),
+            SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 1.8,
+                color: scheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              l10n.running,
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ],
+        ],
+      ),
+      slivers: [
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+          sliver: SliverToBoxAdapter(
+            child: StepContent(key: const Key('step-details'), item: item),
+          ),
+        ),
+      ],
+    );
+    return widget.scopes?.over(context, body) ?? body;
+  }
+}
+
+/// A step's full input and output: the pictures it involved, then its
+/// command, arguments and output, or the reasoning it wrote.
+class StepContent extends StatelessWidget {
+  /// Shows all of [item].
+  const StepContent({super.key, required this.item});
+
+  /// The step.
+  final TranscriptItem item;
+
+  @override
+  Widget build(BuildContext context) {
     final title = item.title.trim();
     final detail = item.text.trim();
     final images = stepImages(item);
-    final prose = item.type == 'reasoning';
-    final scope = widget.scope;
-    return SingleChildScrollView(
-      key: const Key('step-details'),
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 32,
-                height: 32,
-                decoration: BoxDecoration(
-                  color: tint.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(meta.icon, size: 17, color: tint),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  meta.label,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              if (item.streaming) ...[
-                SizedBox(
-                  width: 14,
-                  height: 14,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 1.8,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  l10n.running,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ],
-          ),
-          const SizedBox(height: 12),
-          if (images.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: MessageImagesView(
-                key: const Key('step-details-images'),
-                images: images,
-                hostImageLoader: scope?.hostImageLoader,
-                cacheScope: scope?.imageCacheScope,
-                previewSide: 280,
-                tileSide: 120,
-              ),
+    final scope = TranscriptContext.maybeOf(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (images.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: MessageImagesView(
+              key: const Key('step-details-images'),
+              images: images,
+              hostImageLoader: scope?.hostImageLoader,
+              cacheScope: scope?.imageCacheScope,
+              previewSide: 280,
+              tileSide: 120,
             ),
-          if (prose)
-            MarkdownView(
-              data: [title, detail].where((s) => s.isNotEmpty).join('\n\n'),
-            )
-          else if (title.isNotEmpty || detail.isNotEmpty)
-            StepBody(item: item, bounded: false),
-        ],
-      ),
+          ),
+        if (item.type == 'reasoning')
+          MarkdownView(
+            data: [title, detail].where((s) => s.isNotEmpty).join('\n\n'),
+          )
+        else if (title.isNotEmpty || detail.isNotEmpty)
+          StepBody(item: item, bounded: false),
+      ],
     );
   }
 }

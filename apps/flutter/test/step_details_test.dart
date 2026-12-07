@@ -9,6 +9,7 @@ import 'package:pocox/src/screens/app_session/activity_cards.dart';
 import 'package:pocox/src/screens/app_session/step_body.dart';
 import 'package:pocox/src/screens/app_session/transcript_context.dart';
 import 'package:pocox/src/screens/app_session/transcript_model.dart';
+import 'package:pocox/src/widgets/adaptive_sheet.dart';
 import 'package:pocox/src/widgets/code_block.dart';
 import 'package:pocox/src/widgets/message_images.dart';
 
@@ -78,6 +79,35 @@ void main() {
     expect(shown.code, output, reason: 'every line, not a bounded peek');
     expect(shown.maxHeight, isNull);
     expect(find.text('exit 1'), findsOneWidget);
+  });
+
+  testWidgets('the sheet opens part way, drags to full height and drags '
+      'down to close', (t) async {
+    t.view.physicalSize = const Size(400, 800);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    final item = TranscriptItem(
+      id: 'c1',
+      type: 'commandExecution',
+      title: 'cargo test',
+      text: List.generate(80, (i) => 'line $i').join('\n'),
+    );
+    await _pump(t, ActivityCard(item: item));
+    await t.tap(find.byKey(const ValueKey('step-open-c1')));
+    await t.pumpAndSettle();
+    final sheet = find.byType(ResizableSheetBody);
+    double height() => t.getSize(sheet).height;
+    expect(height(), closeTo(480, 1), reason: 'opens at 60% of the screen');
+
+    // Its header is a handle on the whole sheet.
+    final header = find.byKey(const Key('sheet-close'));
+    await t.drag(header, const Offset(0, -500));
+    await t.pumpAndSettle();
+    expect(height(), closeTo(800, 1));
+
+    await t.drag(header, const Offset(0, 700));
+    await t.pumpAndSettle();
+    expect(sheet, findsNothing);
   });
 
   testWidgets('a wide window shows the details as a dialog', (t) async {
@@ -171,11 +201,21 @@ void main() {
     expect(reads, ['/work/shot.png']);
     expect(find.byKey(const Key('msg-image-0')), findsOneWidget);
 
-    // Open, the picture moves to its own step: shown once, not twice.
+    // Its steps open in a sheet, where the picture is on its own step,
+    // read through the conversation's cache rather than again.
     await t.tap(find.byKey(const Key('turn-work-toggle')));
     await t.pumpAndSettle();
-    expect(find.byKey(const Key('msg-image-0')), findsOneWidget);
-    expect(find.byType(ActivityCard), findsNWidgets(2));
+    final sheet = find.byKey(const Key('turn-steps'));
+    expect(sheet, findsOneWidget);
+    expect(
+      find.descendant(
+        of: find.byKey(const ValueKey('steps-row-v1')),
+        matching: find.byKey(const Key('msg-image-0')),
+      ),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('steps-row-r1')), findsOneWidget);
+    expect(reads, ['/work/shot.png']);
   });
 
   testWidgets('a path merely named in a step is never read', (t) async {

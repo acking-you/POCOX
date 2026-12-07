@@ -268,6 +268,7 @@ class _AppSessionState extends ConsumerState<AppSessionScreen>
   late final _rowShare = (
     loader: _loadHostImage,
     itemById: _transcriptItem,
+    workFrom: _transcriptWork,
     changes: ValueNotifier<int>(0),
   );
   final _sidePull = _SidePull();

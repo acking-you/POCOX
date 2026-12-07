@@ -53,10 +53,20 @@ extension _SessionTranscript on _AppSessionState {
         imageCacheScope: '${widget.serviceKey}:$_threadId',
         changes: _rowShare.changes,
         itemById: _rowShare.itemById,
+        workFrom: _rowShare.workFrom,
         child: child,
       ),
     ),
   );
+
+  /// The steps of the turn's work that begins with the row [firstId], as
+  /// the transcript holds them now, if it still does.
+  List<TranscriptItem>? _transcriptWork(String firstId) {
+    for (final row in _rows) {
+      if (row is TurnWork && row.items.first.id == firstId) return row.items;
+    }
+    return null;
+  }
 
   /// The row with [id] as the transcript holds it now, if it still does.
   TranscriptItem? _transcriptItem(String id) => switch (_itemIndex[id]) {
@@ -107,7 +117,7 @@ extension _SessionTranscript on _AppSessionState {
       );
     }
     // Group identity stays stable as streaming appends items, preserving the
-    // measured row and its expanded state.
+    // measured row.
     if (row is TurnWork) {
       final activeTurn =
           _turnId ??
@@ -118,7 +128,6 @@ extension _SessionTranscript on _AppSessionState {
       return TurnWorkCard(
         key: _rowKey(row),
         work: row,
-        turnRunning: running,
         // Output shown after it (a share, an image) means the turn has moved
         // past this segment even before its next step arrives; a plan is
         // progress, updated in place, and does not.
@@ -131,10 +140,8 @@ extension _SessionTranscript on _AppSessionState {
                 !_items
                     .skip(end + 1)
                     .any((it) => it.standsAlone && it.type != 'plan')),
+        turnRunning: running,
       );
-    }
-    if (row is ActivityGroup) {
-      return GroupedActivityCard(key: _rowKey(row), group: row);
     }
     // A merged reply renders through the same view as a single one, so the
     // two can't drift apart: it is presented as one item whose text is the

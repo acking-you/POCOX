@@ -200,6 +200,6 @@ String formatElapsed(int secs) {
   return '$m:$ss';
 }
 
-// `TurnWork`, `ActivityGroup` and `AgentTurn` — the three ways consecutive rows
-// collapse into one card — live in `activity_cards.dart`, with the widgets that
+// `TurnWork` and `AgentTurn` — the two ways consecutive rows collapse into
+// one card — live in `activity_cards.dart`, with the widgets that
 // render them.

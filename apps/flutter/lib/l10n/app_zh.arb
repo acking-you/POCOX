@@ -786,25 +786,6 @@
       }
     }
   },
-  "stepRange": "步骤 {first}–{last} / {total}",
-  "@stepRange": {
-    "placeholders": {
-      "first": {
-        "type": "int"
-      },
-      "last": {
-        "type": "int"
-      },
-      "total": {
-        "type": "int"
-      }
-    }
-  },
-  "previousSteps": "上一段步骤",
-  "nextSteps": "下一段步骤",
-  "latestSteps": "最新步骤",
-  "jumpToStep": "跳到步骤",
-  "stepNumber": "步骤编号",
   "noMatchingTurns": "没有匹配的轮次",
   "loadingTurn": "正在定位第 {number} 轮…",
   "@loadingTurn": {

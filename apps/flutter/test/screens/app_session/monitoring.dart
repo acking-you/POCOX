@@ -491,11 +491,29 @@ void _registerMonitoring() {
     // chrome remain mounted, while only the composer becomes read-only.
     expect(find.byType(AppSessionScreen), findsOneWidget);
     expect(find.text('其他进程运行中'), findsOneWidget);
-    expect(find.text('work from the other client'), findsOneWidget);
-    // Compaction happens during a turn, so it folds with the rest of the work.
+    // The other client's prose and its compaction are part of the running
+    // turn's work, so they are in its steps.
     await openTurnWork(t);
-    expect(find.text('正在自动压缩上下文'), findsOneWidget);
-    expect(find.byKey(const Key('chat-compaction-progress')), findsOneWidget);
+    final steps = find.byKey(const Key('turn-steps'));
+    expect(
+      find.descendant(
+        of: steps,
+        matching: find.text('work from the other client'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: steps, matching: find.text('正在自动压缩上下文')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: steps,
+        matching: find.byKey(const Key('chat-compaction-progress')),
+      ),
+      findsOneWidget,
+    );
+    await closeSheet(t);
     expect(find.byKey(const Key('turn-progress-panel')), findsOneWidget);
     expect(find.byKey(const Key('turn-progress-summary')), findsOneWidget);
     expect(find.text('第 2 / 3 步'), findsOneWidget);
@@ -590,13 +608,29 @@ void _registerMonitoring() {
     // narrating what it is about to do — a preamble, which folds with the work
     // rather than standing above it as the answer.
     await openTurnWork(t);
-    // Rendered as markdown inside the fold, hence `findRichText`.
+    // Rendered as markdown among the steps, hence `findRichText`.
     expect(
-      find.textContaining('new progress from subscription', findRichText: true),
+      find.descendant(
+        of: steps,
+        matching: find.textContaining(
+          'new progress from subscription',
+          findRichText: true,
+        ),
+      ),
       findsWidgets,
     );
-    expect(find.text('cargo test'), findsOneWidget);
-    expect(find.textContaining('live.dart'), findsWidgets);
+    expect(
+      find.descendant(
+        of: steps,
+        matching: find.textContaining('cargo test', findRichText: true),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: steps, matching: find.textContaining('live.dart')),
+      findsWidgets,
+    );
+    await closeSheet(t);
     expect(find.text('第 3 / 3 步'), findsOneWidget);
     expect(find.byKey(const Key('turn-progress-panel')), findsOneWidget);
     expect(find.byKey(const Key('turn-progress-diff')), findsOneWidget);

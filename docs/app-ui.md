@@ -366,9 +366,17 @@ for Flutter diagnostics. Native console lifetime tests live in
 - Steering can split one turn into several work groups: show the total
   duration once and animate only the current active group. Missing duration
   is not evidence of a running turn.
-- Long work lists use a bounded lazy viewport with explicit step ranges; never
-  animate the height of hundreds of steps. Appends preserve the reader's
-  selected range; a manually expanded group stays open when it finishes.
+- A turn's work is one row in the conversation (`TurnWorkCard`,
+  `screens/app_session/activity/work_steps.dart`) and never expands there: a
+  tap opens its steps in a resizable sheet (`showTurnSteps`,
+  `activity/steps_sheet.dart`), a timeline of every step in order, each
+  opening in place to its input and output. Plans, edits, notices and the
+  agent's prose keep their own rows in it. The list is lazy, so a thousand
+  steps build only what is on screen. A running turn's sheet opens on its
+  newest step and takes in new steps through `TranscriptContext.workFrom`,
+  following them only while the reader is at its end. While a turn runs, its
+  fold names the step it is on (`turn-work-latest`); a compaction shows as
+  its notice.
 - Initial history shows a delayed static loading label: no mock shimmer, no
   overlapping outgoing/incoming transcripts. Supplementary loads keep content
   visible, with feedback only at the requested gap, top boundary or selected
@@ -422,18 +430,26 @@ for Flutter diagnostics. Native console lifetime tests live in
   `screens/app_session/transcript_context.dart`): images a tool returned as
   typed content (an ACP read, an MCP screenshot, a dynamic tool's image) and
   the file a Codex `imageView` looked at, read the way a message's host image
-  is. A folded turn or a folded run of steps shows its steps' pictures under
-  its header; opened, each picture moves to its own step. A path merely named
+  is. A turn's fold shows its steps' pictures under its header, and its
+  sheet shows each on its own step. A path merely named
   in a command or a result is never read. The bridge lifts a Codex tool's
   images out of its result (`engine/app_session_tool_images.rs`, at most 8 of
   8 MiB each) and leaves a `[image, N bytes]` marker in the readable detail.
-- Tapping a step opens its full input and output (`showStepDetails`,
-  `screens/app_session/activity/step_details.dart`): a bottom sheet on a
-  phone, a dialog on a wide window, never an inline expansion. Blocks are laid
-  out whole (`StepBody(bounded: false)`) and the sheet scrolls once. A sheet
-  follows a running step through `TranscriptContext.changes`, which the
-  screen's `_updateState` ticks, and keeps what it showed when a history
-  reload drops the row. Groups and turn folds still expand in place.
+- A step outside a turn's fold (a side chat, a local session's transcript) is
+  a card whose tap opens its full input and output in a sheet
+  (`showStepDetails`, `screens/app_session/activity/step_details.dart`).
+  Blocks are laid out whole (`StepBody(bounded: false)`) and the sheet
+  scrolls once. Both sheets follow the conversation through
+  `TranscriptContext.changes`, which the screen's `_updateState` ticks, keep
+  what they showed when a history reload drops the row, and carry the
+  conversation's scopes in (`CarriedScopes`); opening an edit's review closes
+  the sheet first.
+- Both are `showResizableSheet` (`widgets/adaptive_sheet.dart`). Below 720 px
+  it is a `DraggableScrollableSheet` in a modal sheet: it opens at 60% of the
+  height, a drag anywhere on it grows it to full height, and dragged down to
+  a quarter of the height it closes. A grab handle, a round close button and
+  the centred title stay pinned at its top (`ResizableSheetBody`). Wider, it
+  is a dialog with the same header and no handle.
 - The image viewer (`widgets/image_viewer.dart`) grows out of the tapped
   thumbnail (a `Hero` tagged per strip and image, its frame already shaped to
   the picture from the thumbnail's decode) over a backdrop the transcript

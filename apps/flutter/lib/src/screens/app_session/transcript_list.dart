@@ -221,7 +221,7 @@ extension _TranscriptList on _AppSessionState {
         math.min(6000, chrome + 26 * (chars * 8 / math.max(width, 160)).ceil());
     return switch (row) {
       HistoryGap() => 44,
-      TurnWork() || ActivityGroup() => 52,
+      TurnWork() => 52,
       AgentTurn() => prose(
         row.items.fold(0, (n, item) => n + item.text.length),
         24,

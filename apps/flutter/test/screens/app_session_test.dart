@@ -22,7 +22,6 @@ import 'package:pocox/src/attachment_refs.dart';
 import 'package:pocox/src/bridge_api.dart';
 import 'package:pocox/src/image_attachments.dart';
 import 'package:pocox/src/providers.dart';
-import 'package:pocox/src/screens/app_session/activity_cards.dart';
 import 'package:pocox/src/screens/app_session/generated_image_card.dart';
 import 'package:pocox/src/screens/app_session_screen.dart';
 import 'package:pocox/src/ui_prefs.dart';
