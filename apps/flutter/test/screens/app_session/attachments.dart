@@ -304,7 +304,7 @@ void _registerAttachments() {
       await t.pumpAndSettle();
       expect(find.byType(ImageViewerPage), findsOneWidget);
       // Both staged images are pageable, opened at the one clicked.
-      expect(find.text('2/2'), findsOneWidget);
+      expect(find.text('2 / 2'), findsOneWidget);
 
       // Closing returns to the composer with the attachments still staged.
       await t.tap(find.byKey(const Key('image-viewer-close')));

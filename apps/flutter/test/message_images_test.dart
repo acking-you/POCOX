@@ -38,6 +38,40 @@ Future<void> _openViewer(WidgetTester tester, Uint8List bytes) async {
   await tester.pumpAndSettle();
 }
 
+/// Opens the viewer over [images] at [index].
+Future<void> _openGallery(
+  WidgetTester tester,
+  List<Uint8List> images, {
+  int index = 0,
+}) async {
+  await tester.pumpWidget(
+    _wrap(
+      Builder(
+        builder: (context) => ElevatedButton(
+          onPressed: () => ImageViewerPage.show(context, images, index),
+          child: const Text('open'),
+        ),
+      ),
+    ),
+  );
+  await tester.tap(find.text('open'));
+  await tester.pumpAndSettle();
+}
+
+/// The zoom and pan of the picture on page [page].
+Matrix4 _viewOf(WidgetTester tester, [int page = 0]) =>
+    tester.widget<Transform>(find.byKey(Key('image-viewer-$page'))).transform;
+
+double _scaleOf(WidgetTester tester, [int page = 0]) =>
+    _viewOf(tester, page).getMaxScaleOnAxis();
+
+Future<void> _doubleTap(WidgetTester tester, Offset at) async {
+  await tester.tapAt(at);
+  await tester.pump(const Duration(milliseconds: 60));
+  await tester.tapAt(at);
+  await tester.pumpAndSettle();
+}
+
 /// A single tap, once the viewer has stopped waiting for a second one.
 Future<void> _tapOnce(WidgetTester tester, {required Offset at}) async {
   await tester.tapAt(at);
@@ -295,38 +329,17 @@ void main() {
 
   testWidgets('double-tap zooms in about the tap and back out; zoomed '
       'pictures pan instead of paging', (tester) async {
-    await tester.pumpWidget(
-      _wrap(
-        Builder(
-          builder: (context) => ElevatedButton(
-            onPressed: () => ImageViewerPage.show(context, [
-              _png(w: 40, h: 40),
-              _png(w: 40, h: 40),
-            ], 0),
-            child: const Text('open'),
-          ),
-        ),
-      ),
+    await _openGallery(tester, [_png(w: 40, h: 40), _png(w: 40, h: 40)]);
+    expect(find.text('1 / 2'), findsOneWidget);
+
+    await _doubleTap(tester, const Offset(200, 300));
+    expect(_scaleOf(tester), closeTo(2.5, 0.01));
+    // About the tap: what was under it still is.
+    final view = _viewOf(tester);
+    expect(
+      MatrixUtils.transformPoint(view, const Offset(200, 300)),
+      offsetMoreOrLessEquals(const Offset(200, 300), epsilon: 0.5),
     );
-    await tester.tap(find.text('open'));
-    await tester.pumpAndSettle();
-    expect(find.text('1/2'), findsOneWidget);
-
-    double scale() => tester
-        .widget<InteractiveViewer>(find.byKey(const Key('image-viewer-0')))
-        .transformationController!
-        .value
-        .getMaxScaleOnAxis();
-
-    Future<void> doubleTap() async {
-      await tester.tapAt(const Offset(200, 300));
-      await tester.pump(const Duration(milliseconds: 60));
-      await tester.tapAt(const Offset(200, 300));
-      await tester.pumpAndSettle();
-    }
-
-    await doubleTap();
-    expect(scale(), closeTo(2.5, 0.01));
 
     // A sideways drag now moves the picture, not to the next one.
     await tester.drag(
@@ -334,18 +347,219 @@ void main() {
       const Offset(-300, 0),
     );
     await tester.pumpAndSettle();
-    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(
+      _viewOf(tester).getTranslation().x,
+      lessThan(view.getTranslation().x),
+    );
 
-    await doubleTap();
-    expect(scale(), closeTo(1, 0.01));
+    await _doubleTap(tester, const Offset(200, 300));
+    expect(_scaleOf(tester), closeTo(1, 0.01));
 
     await tester.drag(
       find.byKey(const Key('image-viewer-0')),
       const Offset(-500, 0),
     );
     await tester.pumpAndSettle();
-    expect(find.text('2/2'), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
   });
+
+  testWidgets('a pinch zooms about the fingers, and one below fit springs '
+      'back', (tester) async {
+    await _openViewer(tester, _png(w: 40, h: 40));
+    Future<void> pinch(double from, double to) async {
+      const centre = Offset(400, 300);
+      final a = await tester.startGesture(centre - Offset(from, 0));
+      final b = await tester.startGesture(centre + Offset(from, 0));
+      for (var i = 1; i <= 10; i++) {
+        final gap = from + (to - from) * i / 10;
+        await a.moveTo(centre - Offset(gap, 0));
+        await b.moveTo(centre + Offset(gap, 0));
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      await a.up();
+      await b.up();
+    }
+
+    await pinch(50, 150);
+    // Spread to about three times the span (counted from where the pinch
+    // was recognised); the centre between the fingers holds.
+    final spread = _scaleOf(tester);
+    expect(spread, greaterThan(2));
+    // About the fingers, not the corner: the middle stays near the middle
+    // (it moved only as far as the fingers' centre did while the pinch was
+    // being recognised), where a corner-anchored zoom would throw it 500 px.
+    expect(
+      MatrixUtils.transformPoint(_viewOf(tester), const Offset(400, 300)),
+      offsetMoreOrLessEquals(const Offset(400, 300), epsilon: 15),
+    );
+    await tester.pumpAndSettle();
+    expect(_scaleOf(tester), closeTo(spread, 0.001), reason: 'it stays');
+
+    await pinch(150, 20);
+    // Pinched well below fit, it gives less and less, then springs back.
+    expect(_scaleOf(tester), greaterThan(0.6));
+    expect(_scaleOf(tester), lessThan(1));
+    await tester.pumpAndSettle();
+    expect(_scaleOf(tester), closeTo(1, 0.001));
+    expect(_viewOf(tester).getTranslation().x, closeTo(0, 0.5));
+  });
+
+  testWidgets('a short flick turns the page; a flick back does not', (
+    tester,
+  ) async {
+    final pictures = [for (var i = 0; i < 3; i++) _png(w: 40, h: 40)];
+    await _openGallery(tester, pictures, index: 1);
+    expect(find.text('2 / 3'), findsOneWidget);
+
+    // Pulled most of the way toward the first, then flicked back the other
+    // way: it returns to where it was, not on past it.
+    final finger = await tester.startGesture(const Offset(200, 300));
+    for (var i = 0; i < 20; i++) {
+      await finger.moveBy(const Offset(15, 0));
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    for (var i = 0; i < 4; i++) {
+      await finger.moveBy(const Offset(-20, 0));
+      await tester.pump(const Duration(milliseconds: 8));
+    }
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 3'), findsOneWidget);
+
+    // A quick 80 px flick is enough to turn it.
+    await tester.fling(
+      find.byKey(const Key('image-viewer-1')),
+      const Offset(-80, 0),
+      1500,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('3 / 3'), findsOneWidget);
+  });
+
+  testWidgets('a zoomed picture stays within its edges, and pulled past its '
+      'side hands over to the next', (tester) async {
+    await _openGallery(tester, [_png(w: 40, h: 40), _png(w: 40, h: 40)]);
+    await _doubleTap(tester, const Offset(400, 300));
+    final page = find.byKey(const Key('image-viewer-0'));
+
+    // Pulled right, past the left edge: there is no picture before this one,
+    // so it gives and springs back to the edge.
+    await tester.drag(page, const Offset(2000, 0));
+    await tester.pumpAndSettle();
+    final edge = MatrixUtils.transformRect(
+      _viewOf(tester),
+      Offset.zero & const Size(800, 600),
+    );
+    expect(edge.left, closeTo(0, 0.5), reason: 'flush with the screen edge');
+    expect(find.text('1 / 2'), findsOneWidget);
+
+    // Pulled left past its right edge, the next picture comes in.
+    await tester.drag(page, const Offset(-3500, 0));
+    await tester.pumpAndSettle();
+    expect(find.text('2 / 2'), findsOneWidget);
+    // The one left behind opens at fit again.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
+    await tester.pumpAndSettle();
+    expect(find.text('1 / 2'), findsOneWidget);
+    expect(_scaleOf(tester), closeTo(1, 0.001));
+  });
+
+  testWidgets('a lifted picture follows the finger any way, and springs '
+      'back when let go near', (tester) async {
+    await _openViewer(tester, _png(w: 40, h: 40));
+    final page = find.byKey(const Key('image-viewer-0'));
+    double backdrop() => tester
+        .widget<ColoredBox>(
+          find
+              .descendant(
+                of: find.byType(ImageViewerPage),
+                matching: find.byType(ColoredBox),
+              )
+              .first,
+        )
+        .color
+        .a;
+
+    final finger = await tester.startGesture(const Offset(400, 300));
+    await finger.moveBy(const Offset(0, 30));
+    await tester.pump();
+    await finger.moveBy(const Offset(60, 50));
+    await tester.pump();
+    // Wherever the finger goes from there, the picture's centre goes.
+    final lifted = tester.getCenter(page) - const Offset(400, 300);
+    expect(lifted.dx, closeTo(60, 1));
+    expect(lifted.dy, closeTo(50, 1));
+    expect(backdrop(), lessThan(1), reason: 'the conversation shows through');
+    // The controls step aside while it is lifted.
+    expect(
+      tester
+          .widget<IgnorePointer>(
+            find
+                .ancestor(
+                  of: find.byKey(const Key('image-viewer-close')),
+                  matching: find.byType(IgnorePointer),
+                )
+                .first,
+          )
+          .ignoring,
+      isTrue,
+    );
+
+    await finger.up();
+    await tester.pumpAndSettle();
+    expect(find.byType(ImageViewerPage), findsOneWidget);
+    expect(
+      tester.getCenter(page),
+      offsetMoreOrLessEquals(const Offset(400, 300), epsilon: 0.5),
+    );
+    expect(backdrop(), 1);
+
+    // Sideways and up, far enough: it closes.
+    await tester.drag(page, const Offset(-90, -200));
+    await tester.pumpAndSettle();
+    expect(find.byType(ImageViewerPage), findsNothing);
+  });
+
+  testWidgets(
+    'desktop pages with arrows and zooms with the wheel about the pointer',
+    variant: TargetPlatformVariant.only(TargetPlatform.linux),
+    (tester) async {
+      await _openGallery(tester, [_png(w: 40, h: 40), _png(w: 40, h: 40)]);
+      Finder arrow(String which) => find.byKey(Key('image-viewer-$which'));
+      bool shown(String which) => !tester
+          .widget<IgnorePointer>(
+            find
+                .ancestor(
+                  of: arrow(which),
+                  matching: find.byType(IgnorePointer),
+                )
+                .first,
+          )
+          .ignoring;
+      expect(shown('prev'), isFalse, reason: 'nothing before the first');
+      expect(shown('next'), isTrue);
+
+      await tester.tap(arrow('next'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 / 2'), findsOneWidget);
+      expect(shown('next'), isFalse);
+      expect(shown('prev'), isTrue);
+
+      final mouse = TestPointer(1, PointerDeviceKind.mouse);
+      const at = Offset(300, 200);
+      await tester.sendEventToBinding(mouse.hover(at));
+      await tester.sendEventToBinding(mouse.scroll(const Offset(0, -300)));
+      await tester.pump();
+      expect(_scaleOf(tester, 1), greaterThan(2));
+      expect(
+        MatrixUtils.transformPoint(_viewOf(tester, 1), at),
+        offsetMoreOrLessEquals(at, epsilon: 0.5),
+        reason: 'what was under the pointer still is',
+      );
+      expect(find.byType(ImageViewerPage), findsOneWidget);
+    },
+  );
 
   testWidgets('arrow keys page and Escape closes', (tester) async {
     await tester.pumpWidget(
@@ -362,10 +576,10 @@ void main() {
     await tester.pumpAndSettle();
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pumpAndSettle();
-    expect(find.text('2/2'), findsOneWidget);
+    expect(find.text('2 / 2'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowLeft);
     await tester.pumpAndSettle();
-    expect(find.text('1/2'), findsOneWidget);
+    expect(find.text('1 / 2'), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(find.byType(ImageViewerPage), findsNothing);

@@ -13,10 +13,17 @@ breaking change goes.
   - A step that read, viewed or returned an image shows it as a thumbnail, and a
     folded turn shows its steps' pictures under its header. Codex MCP and dynamic
     tools' images arrive as pictures instead of base64 in the step's text.
-  - The image viewer grows out of the thumbnail you tapped: swipe between images,
-    pinch or double-tap to zoom (a zoomed picture pans instead of paging), swipe
-    down to close. On touch a tap hides the controls; on desktop a click still
-    closes, and the zoom bar, arrow keys and Escape work there.
+  - The image viewer grows out of the thumbnail you tapped, with frosted round
+    controls and a page count floating over the picture:
+    - Pinch to zoom about your fingers, past the limits with a rubber band, or
+      double-tap to zoom about the tap.
+    - A zoomed picture pans with momentum, stops at its own edges, and pulled
+      past one, turns to the next.
+    - Swipe the picture away in any direction to close: it follows your
+      finger, shrinks, and lets the conversation show through. A short swipe
+      springs back.
+    - On touch a tap hides the controls. On desktop a click still closes, the
+      wheel zooms about the pointer, and arrows, the zoom bar and keys work.
   - A turn's steps no longer expand in the conversation. Tapping its row opens
     them in a resizable sheet: it opens at about half height, drags up to full
     height, and lists the steps as a timeline, each opening in place to its

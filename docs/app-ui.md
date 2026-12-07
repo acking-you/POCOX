@@ -452,12 +452,29 @@ for Flutter diagnostics. Native console lifetime tests live in
   is a dialog with the same header and no handle.
 - The image viewer (`widgets/image_viewer.dart`) grows out of the tapped
   thumbnail (a `Hero` tagged per strip and image, its frame already shaped to
-  the picture from the thumbnail's decode) over a backdrop the transcript
-  shows through. Swipe sideways between a message's images; pinch or
-  double-tap (2.5× about the tap) to zoom, and a zoomed picture pans instead
-  of paging; swipe down to close, the backdrop fading with the distance. On
-  touch a tap shows or hides the controls and a pinch below fit springs back;
-  on desktop a click closes, and the zoom bar, arrow keys and Escape stand in.
+  the picture from the thumbnail's decode) over a black backdrop. Its controls
+  float over the picture as frosted round buttons and a page count pill
+  (`image_viewer_chrome.dart`), under a soft shade, never a solid bar.
+- The viewer owns its gestures (one `GestureDetector` over a pager it turns
+  itself), so they hand over to each other; their geometry is
+  `image_viewer_motion.dart`:
+  - A pinch zooms about the fingers. Past fit and 6× it gives like iOS's
+    rubber band and springs back on release.
+  - A zoomed picture pans with momentum (iOS's scroll friction) and stays
+    within its own edges, never its letterbox. Pulled past a side edge, it
+    hands over to the next picture.
+  - At fit, a drag's way is told from where the finger touched down:
+    sideways turns the page, anything else lifts the picture. A lifted
+    picture follows the finger in any direction, shrinks to 75% and lets
+    the transcript show through. Let go past 110 px or faster than
+    700 px/s away from its place, it closes, flying back to its thumbnail;
+    otherwise it springs back. A second finger turns a lift into a pinch.
+  - The recognizer ends a gesture whenever a finger comes or goes, and only
+    once when two lift one by one, so every end settles.
+  - A double-tap zooms 2.5× about the tap, kept within the edges, or back
+    to fit. On touch a tap shows or hides the controls.
+  - On desktop a click closes, the wheel zooms about the pointer, and the
+    zoom bar, page arrows and keys (arrows, Escape, `+`, `-`, `0`) stand in.
 - Pulling up past the end on a touch screen, in a drag that began there,
   fills a ring in the space it opens; letting go once it is full opens a side
   chat ([side chats](session-fork.md#side-chats)). So does the conversation
