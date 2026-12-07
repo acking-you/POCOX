@@ -442,8 +442,9 @@ for Flutter diagnostics. Native console lifetime tests live in
   of paging; swipe down to close, the backdrop fading with the distance. On
   touch a tap shows or hides the controls and a pinch below fit springs back;
   on desktop a click closes, and the zoom bar, arrow keys and Escape stand in.
-- Pulling up past the end on a touch screen opens a side chat
-  ([side chats](session-fork.md#side-chats)); so does the conversation menu.
+- Pulling up past the end on a touch screen, in a drag that began there,
+  opens a side chat ([side chats](session-fork.md#side-chats)); so does the
+  conversation menu.
 - The read-only foot (takeover, read-only, Guardian, host access) is the
   composer's glass card over the same fade.
 

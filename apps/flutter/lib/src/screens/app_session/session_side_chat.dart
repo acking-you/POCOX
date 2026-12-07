@@ -9,6 +9,10 @@ class _SidePull {
   /// How far past the end the reader is pulling now; zero at rest.
   final distance = ValueNotifier<double>(0);
 
+  /// Whether the reader's current drag began at the conversation's end;
+  /// only such a drag pulls for a side chat.
+  bool fromEnd = false;
+
   /// Whether a side chat sheet is open.
   bool open = false;
 
@@ -29,12 +33,20 @@ extension _SessionSideChat on _AppSessionState {
   ///
   /// Both overscroll idioms count: a clamping list (Android) reports the
   /// pull as overscroll and stays put; a bouncing one (iOS) moves past its
-  /// end. Only the reader's own drag counts, never a fling that lands at
-  /// the end.
+  /// end. Only the reader's own drag that began at the end counts: one
+  /// that reaches the end on the way, or a fling that lands there, is still
+  /// reading.
   void _trackSidePull(ScrollNotification event) {
     if (_isDesktop || _sidePull.open || event.metrics.axis != Axis.vertical) {
       return;
     }
+    if (event is ScrollStartNotification) {
+      _sidePull.fromEnd =
+          event.dragDetails != null &&
+          event.metrics.pixels >= event.metrics.maxScrollExtent - 1;
+      return;
+    }
+    if (!_sidePull.fromEnd) return;
     final pull = _sidePull.distance;
     double? next;
     if (event is OverscrollNotification &&

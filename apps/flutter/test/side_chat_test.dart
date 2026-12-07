@@ -33,13 +33,17 @@ Future<void> frames(WidgetTester t) async {
   }
 }
 
-Future<FakeBridgeApi> open(WidgetTester t, {String key = service}) async {
+Future<FakeBridgeApi> open(
+  WidgetTester t, {
+  String key = service,
+  List<ThreadItem> history = items,
+}) async {
   final api = FakeBridgeApi()
     ..appThreads.clear()
     ..appThreads.add(
       const ThreadMeta(id: 'main', preview: 'Main', cwd: '/repo', updatedAt: 1),
     )
-    ..readResult = const ThreadHistory(items: items, running: false);
+    ..readResult = ThreadHistory(items: history, running: false);
   await api.appConnect(key, 28080);
   await t.pumpWidget(
     host(AppSessionScreen(serviceKey: key, threadId: 'main'), api),
@@ -112,6 +116,48 @@ void main() {
       expect(find.byType(SideChatSheet), findsOneWidget);
       expect(find.byType(BottomSheet), findsOneWidget);
       expect(find.byKey(const Key('side-chat-pull-hint')), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'a swipe that reaches the end on the way is still reading',
+    variant: TargetPlatformVariant(const {
+      TargetPlatform.android,
+      TargetPlatform.iOS,
+    }),
+    (t) async {
+      t.view.physicalSize = const Size(400, 800);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final haptics = recordHaptics(t);
+      final api = await open(
+        t,
+        history: [
+          for (var i = 0; i < 20; i++)
+            ThreadItem(
+              id: 'm$i',
+              itemType: i.isEven ? 'userMessage' : 'agentMessage',
+              title: '',
+              text: 'message $i\n\n${'More of the conversation. ' * 8}',
+              turnId: 'turn-${i ~/ 2}',
+              turnCompletedAt: i.isOdd ? 100 : null,
+            ),
+        ],
+      );
+      final list = find.byKey(const Key('chat-conversation-layer'));
+      await t.drag(list, const Offset(0, 600));
+      await frames(t);
+      // One long swipe from mid-conversation runs past the end.
+      final gesture = await t.startGesture(t.getCenter(list));
+      for (var i = 0; i < 40; i++) {
+        await gesture.moveBy(const Offset(0, -40));
+        await t.pump();
+      }
+      await gesture.up();
+      await frames(t);
+      expect(api.sideChatStarts, isEmpty);
+      expect(find.byType(SideChatSheet), findsNothing);
+      expect(haptics, isEmpty);
     },
   );
 

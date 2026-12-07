@@ -509,7 +509,8 @@ class _SideChatSheetState extends State<SideChatSheet> {
           margin: const EdgeInsets.only(left: 48, top: 6, bottom: 6),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            color: scheme.surfaceContainerHigh,
+            // The sheet floats, so the bubble is a tile a step off it.
+            color: floatingTile(scheme),
             borderRadius: BorderRadius.circular(18),
           ),
           child: Text(item.text),
@@ -549,7 +550,7 @@ class _SideChatSheetState extends State<SideChatSheet> {
                 decoration: InputDecoration(
                   hintText: l10n.sideChatInputHint,
                   filled: true,
-                  fillColor: scheme.surfaceContainerHigh,
+                  fillColor: floatingTile(scheme),
                   isDense: true,
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 16,

@@ -187,8 +187,9 @@ sheet over the conversation on a phone and a dialog on a wide window
   composer as the pull grows and says "release" past 72 px, with a selection
   tick; letting go there opens the chat with a firmer tap. Both overscroll
   idioms count (a clamping list's overscroll, a bouncing list's travel past
-  its end), only the reader's own drag does, and a pull at a history gap still
-  reads the gap instead.
+  its end), but only a drag of the reader's that began at the end: a swipe
+  that reaches the end on the way, or a fling that lands there, is still
+  reading. A pull at a history gap still reads the gap instead.
 - **Open a side chat** in the conversation menu or context sheet.
 
 It is offered where a fork of the latest state is (`_canFork`), for a Codex
