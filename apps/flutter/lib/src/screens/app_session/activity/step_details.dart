@@ -11,7 +11,7 @@ Future<void> showStepDetails(BuildContext context, TranscriptItem item) {
   return showResizableSheet<void>(
     context: context,
     builder: (_, controller) =>
-        StepDetails(item: item, scopes: scopes, controller: controller),
+        _StepDetails(item: item, scopes: scopes, controller: controller),
   );
 }
 
@@ -58,32 +58,31 @@ class CarriedScopes {
 }
 
 /// The body of [showStepDetails].
-class StepDetails extends StatefulWidget {
+class _StepDetails extends StatefulWidget {
   /// Shows [item], kept current through [scopes].
-  const StepDetails({
-    super.key,
+  const _StepDetails({
     required this.item,
-    this.scopes,
-    this.controller,
+    required this.scopes,
+    required this.controller,
   });
 
   /// The step as it was when the sheet opened.
   final TranscriptItem item;
 
-  /// The conversation's scopes, where the step has one.
-  final CarriedScopes? scopes;
+  /// The conversation's scopes, captured as the sheet opened.
+  final CarriedScopes scopes;
 
-  /// The sheet's scroll controller ([showResizableSheet]).
+  /// The sheet's scroll controller; null in a dialog ([showResizableSheet]).
   final ScrollController? controller;
 
   @override
-  State<StepDetails> createState() => _StepDetailsState();
+  State<_StepDetails> createState() => _StepDetailsState();
 }
 
-class _StepDetailsState extends State<StepDetails> {
+class _StepDetailsState extends State<_StepDetails> {
   late TranscriptItem _item = widget.item;
 
-  TranscriptContext? get _transcript => widget.scopes?.transcript;
+  TranscriptContext? get _transcript => widget.scopes.transcript;
 
   @override
   void initState() {
@@ -147,7 +146,7 @@ class _StepDetailsState extends State<StepDetails> {
         ),
       ],
     );
-    return widget.scopes?.over(context, body) ?? body;
+    return widget.scopes.over(context, body);
   }
 }
 

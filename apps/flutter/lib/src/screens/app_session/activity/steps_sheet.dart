@@ -11,7 +11,7 @@ Future<void> showTurnSteps(BuildContext context, TurnWork work) {
   return showResizableSheet<void>(
     context: context,
     builder: (_, controller) =>
-        TurnSteps(work: work, scopes: scopes, controller: controller),
+        _TurnSteps(work: work, scopes: scopes, controller: controller),
   );
 }
 
@@ -34,29 +34,28 @@ String turnWorkLabel(
 }
 
 /// The body of [showTurnSteps].
-class TurnSteps extends StatefulWidget {
+class _TurnSteps extends StatefulWidget {
   /// Shows [work], kept current through [scopes].
-  const TurnSteps({
-    super.key,
+  const _TurnSteps({
     required this.work,
-    this.scopes,
-    this.controller,
+    required this.scopes,
+    required this.controller,
   });
 
   /// The work as it was when the sheet opened.
   final TurnWork work;
 
-  /// The conversation's scopes, where the work has one.
-  final CarriedScopes? scopes;
+  /// The conversation's scopes, captured as the sheet opened.
+  final CarriedScopes scopes;
 
-  /// The sheet's scroll controller ([showResizableSheet]).
+  /// The sheet's scroll controller; null in a dialog ([showResizableSheet]).
   final ScrollController? controller;
 
   @override
-  State<TurnSteps> createState() => _TurnStepsState();
+  State<_TurnSteps> createState() => _TurnStepsState();
 }
 
-class _TurnStepsState extends State<TurnSteps> {
+class _TurnStepsState extends State<_TurnSteps> {
   /// How far above its end a reader still counts as watching the newest
   /// step: about one row.
   static const _followSlack = 48.0;
@@ -72,7 +71,7 @@ class _TurnStepsState extends State<TurnSteps> {
   ScrollController get _scroll =>
       widget.controller ?? (_own ??= ScrollController());
 
-  TranscriptContext? get _transcript => widget.scopes?.transcript;
+  TranscriptContext? get _transcript => widget.scopes.transcript;
 
   @override
   void initState() {
@@ -187,7 +186,7 @@ class _TurnStepsState extends State<TurnSteps> {
         ),
       ],
     );
-    return widget.scopes?.over(context, body) ?? body;
+    return widget.scopes.over(context, body);
   }
 }
 

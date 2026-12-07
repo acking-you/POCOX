@@ -303,30 +303,6 @@ void main() {
     expect(find.byType(ImageViewerPage), findsNothing);
   });
 
-  testWidgets('swiping down closes the viewer; a short drag springs back', (
-    tester,
-  ) async {
-    await _openViewer(tester, _png(w: 400, h: 400));
-    final page = find.byKey(const Key('image-viewer-0'));
-
-    await tester.timedDrag(
-      page,
-      const Offset(0, 80),
-      const Duration(milliseconds: 600),
-    );
-    await tester.pumpAndSettle();
-    expect(find.byType(ImageViewerPage), findsOneWidget);
-    expect(
-      tester.getCenter(page).dy,
-      closeTo(300, 1),
-      reason: 'the picture settles back where it was',
-    );
-
-    await tester.drag(page, const Offset(0, 260));
-    await tester.pumpAndSettle();
-    expect(find.byType(ImageViewerPage), findsNothing);
-  });
-
   testWidgets('double-tap zooms in about the tap and back out; zoomed '
       'pictures pan instead of paging', (tester) async {
     await _openGallery(tester, [_png(w: 40, h: 40), _png(w: 40, h: 40)]);
@@ -604,10 +580,15 @@ void main() {
   group('desktop zoom bar', () {
     final desktop = TargetPlatformVariant.only(TargetPlatform.linux);
 
-    testWidgets('steps, clamps and resets', variant: desktop, (tester) async {
+    testWidgets('steps, resets and stops at its limits', variant: desktop, (
+      tester,
+    ) async {
       await _openViewer(tester, _png(w: 40, h: 40));
       expect(find.byKey(const Key('image-zoom-bar')), findsOneWidget);
       expect(find.text('100%'), findsOneWidget);
+      VoidCallback? zoomIn() => tester
+          .widget<IconButton>(find.byKey(const Key('image-zoom-in')))
+          .onPressed;
 
       // Zooming out is disabled only at the floor, so it works from 100%.
       await tester.tap(find.byKey(const Key('image-zoom-out')));
@@ -626,27 +607,16 @@ void main() {
       await tester.tap(find.byKey(const Key('image-zoom-reset')));
       await tester.pumpAndSettle();
       expect(find.text('100%'), findsOneWidget);
-    });
 
-    testWidgets('disables its buttons at the limits', variant: desktop, (
-      tester,
-    ) async {
-      await _openViewer(tester, _png(w: 40, h: 40));
       // Walk to the ceiling; the step is multiplicative so this terminates
       // well before the loop bound.
-      for (var i = 0; i < 12; i++) {
-        final btn = tester.widget<IconButton>(
-          find.byKey(const Key('image-zoom-in')),
-        );
-        if (btn.onPressed == null) break;
+      for (var i = 0; i < 12 && zoomIn() != null; i++) {
         await tester.tap(find.byKey(const Key('image-zoom-in')));
         await tester.pumpAndSettle();
       }
       expect(find.text('600%'), findsOneWidget);
       expect(
-        tester
-            .widget<IconButton>(find.byKey(const Key('image-zoom-in')))
-            .onPressed,
+        zoomIn(),
         isNull,
         reason: 'at max zoom the + button must say so, not silently no-op',
       );

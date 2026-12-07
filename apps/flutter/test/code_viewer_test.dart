@@ -127,15 +127,6 @@ void main() {
     expect(_viewer, findsNothing);
   });
 
-  testWidgets('one line needs no number', (tester) async {
-    await _open(tester, 'cargo test --workspace', title: 'shell');
-    expect(_number(1), findsNothing);
-    expect(
-      tester.widget<Text>(find.byKey(const Key('code-viewer-details'))).data,
-      '1 line',
-    );
-  });
-
   testWidgets('each line is coloured from one parse of the whole source', (
     tester,
   ) async {

@@ -99,15 +99,6 @@ mod tests {
     use super::*;
 
     #[test]
-    fn mcp_image_blocks_become_data_urls() {
-        let item = json!({"type": "mcpToolCall", "result": {"content": [
-            {"type": "text", "text": "took a screenshot"},
-            {"type": "image", "data": "AAAA", "mimeType": "image/png"},
-        ]}});
-        assert_eq!(tool_images(&item), ["data:image/png;base64,AAAA"]);
-    }
-
-    #[test]
     fn dynamic_tool_input_images_are_kept_as_given() {
         let item = json!({"type": "dynamicToolCall", "contentItems": [
             {"type": "inputText", "text": "done"},

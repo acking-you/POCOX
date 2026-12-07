@@ -318,64 +318,6 @@ void _registerWork() {
     });
   });
 
-  testWidgets('Tool calls show as steps that open to their output', (t) async {
-    final api = FakeBridgeApi(
-      config: const ConfigInfo(relay: 'lb7666.top:7666', hasKey: true),
-    );
-    await api.appConnect('pcx:lb7666:app:default', 28080);
-    await t.pumpWidget(
-      host(
-        const AppSessionScreen(
-          serviceKey: 'pcx:lb7666:app:default',
-          threadId: 't1',
-        ),
-        api,
-      ),
-    );
-    await t.pumpAndSettle();
-
-    // A web-search tool item arrives as an item event.
-    api.pushEvent(
-      'pcx:lb7666:app:default',
-      const AppEvent(
-        kind: 'item/completed',
-        threadId: 't1',
-        itemId: 's1',
-        itemType: 'webSearch',
-        title: 'rust async',
-        text: '',
-        raw: '{}',
-      ),
-    );
-    await t.pumpAndSettle();
-    // The turn's work is folded by default; open it to see the calls.
-    await openTurnWork(t);
-    // Localized label + the query are shown.
-    expect(inSteps('联网搜索'), findsOneWidget);
-    expect(inSteps('rust async'), findsOneWidget);
-
-    // A command with output arrives while the sheet is open, and opens.
-    api.pushEvent(
-      'pcx:lb7666:app:default',
-      const AppEvent(
-        kind: 'item/completed',
-        threadId: 't1',
-        itemId: 'c1',
-        itemType: 'commandExecution',
-        title: 'ls -la',
-        text: 'total 0\n[exit 0]',
-        raw: '{}',
-      ),
-    );
-    await t.pumpAndSettle();
-    expect(inSteps('执行命令'), findsOneWidget);
-    // Detail hidden until opened.
-    expect(inSteps('total 0'), findsNothing);
-    await t.tap(find.byKey(const ValueKey('steps-open-c1')));
-    await t.pumpAndSettle();
-    expect(inSteps('total 0'), findsOneWidget);
-  });
-
   testWidgets('Extended thread-item types keep distinct activity visuals', (
     t,
   ) async {

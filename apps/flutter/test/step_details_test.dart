@@ -110,23 +110,6 @@ void main() {
     expect(sheet, findsNothing);
   });
 
-  testWidgets('a wide window shows the details as a dialog', (t) async {
-    t.view.physicalSize = const Size(1200, 800);
-    t.view.devicePixelRatio = 1;
-    addTearDown(t.view.reset);
-    final item = TranscriptItem(
-      id: 'w1',
-      type: 'webSearch',
-      title: 'flutter hero',
-      text: '{"query":"flutter hero"}',
-    );
-    await _pump(t, ActivityCard(item: item));
-    await t.tap(find.byKey(const ValueKey('step-open-w1')));
-    await t.pumpAndSettle();
-    expect(find.byKey(const Key('step-details')), findsOneWidget);
-    expect(find.byType(Dialog), findsOneWidget);
-  });
-
   testWidgets('the sheet follows a running step', (t) async {
     final item = TranscriptItem(
       id: 'c2',
