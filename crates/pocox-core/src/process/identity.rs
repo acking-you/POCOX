@@ -133,8 +133,19 @@ mod tests {
     #[test]
     fn identity_outlives_the_removal_of_a_running_image() {
         let image = std::env::temp_dir().join(format!("pocox-identity-{}", std::process::id()));
-        std::fs::copy("/bin/sleep", &image).expect("copy image");
-        let spawn = || std::process::Command::new(&image).arg("30").spawn();
+        // This test binary idling, as the attribution tests start it: a system
+        // `sleep` can be a multicall binary (uutils on Ubuntu 26.04) that
+        // picks its tool by file name and exits under any other.
+        std::fs::copy(std::env::current_exe().expect("test binary"), &image).expect("copy image");
+        let spawn = || {
+            std::process::Command::new(&image)
+                .args(["--exact", "process::tests::idle_fixture", "--ignored"])
+                .args(["--test-threads=1"])
+                .env("POCOX_TEST_IDLE", "1")
+                .stdout(std::process::Stdio::null())
+                .stderr(std::process::Stdio::null())
+                .spawn()
+        };
         let mut spawned = spawn();
         // Another test's fork can briefly hold the new file open for writing.
         for _ in 0..50 {
